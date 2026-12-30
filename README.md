@@ -5,7 +5,7 @@ A minimalist, high-performance typing speed test designed to help you build musc
 Designed by **Komorebi Studio**.
 
 ## ✨ Live Demo
-👉 **[Try Komorebi Type Live](https://incomparable-paprenjak-25ef93.netlify.app/)**
+👉 **[Try Komorebi Type Live](https://komorebi-type.netlify.app))**
 
 ## 🚀 Key Features
 - **Smart Word Balance:** 85–90% high-frequency common words for smooth typing momentum + 10–15% C1 essay vocabulary.
