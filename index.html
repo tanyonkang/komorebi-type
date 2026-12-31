@@ -1,0 +1,1979 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Komorebi Type - Master Typing &amp; C1 Vocabulary</title>
+<meta name="theme-color" content="#0f172a" id="metaTheme" />
+<script>try{var __t=localStorage.getItem("lextype:theme");if(__t)document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script>
+<meta name="description" content="Komorebi Type — a minimalist typing test that teaches C1 academic vocabulary as you type. Pick a topic, click any word for its definition, pronunciation and Chinese meaning." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍃</text></svg>" />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg: 'rgb(var(--bg) / <alpha-value>)',
+          panel: 'rgb(var(--panel) / <alpha-value>)',
+          teal: { DEFAULT: 'rgb(var(--accent) / <alpha-value>)', dim: 'rgb(var(--accent-dim) / <alpha-value>)' },
+          amber: { DEFAULT: 'rgb(var(--accent2) / <alpha-value>)' },
+          slate: {
+            100: 'rgb(var(--s100) / <alpha-value>)', 200: 'rgb(var(--s200) / <alpha-value>)',
+            300: 'rgb(var(--s300) / <alpha-value>)', 400: 'rgb(var(--s400) / <alpha-value>)',
+            500: 'rgb(var(--s500) / <alpha-value>)', 600: 'rgb(var(--s600) / <alpha-value>)',
+            700: 'rgb(var(--s700) / <alpha-value>)', 800: 'rgb(var(--s800) / <alpha-value>)',
+          },
+        },
+        fontFamily: { mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] },
+      }
+    }
+  }
+</script>
+<style>
+  /* ---------- Theme palettes (RGB channels) ---------- */
+  :root, [data-theme="slate"] {
+    --bg: 15 23 42; --panel: 19 28 49; --accent: 20 184 166; --accent-dim: 15 118 110; --accent2: 245 158 11;
+    --s100: 241 245 249; --s200: 226 232 240; --s300: 203 213 225; --s400: 148 163 184;
+    --s500: 100 116 139; --s600: 71 85 105; --s700: 51 65 85; --s800: 30 41 59; --err: 248 113 113;
+  }
+  [data-theme="nord"] {
+    --bg: 46 52 64; --panel: 59 66 82; --accent: 136 192 208; --accent-dim: 94 129 172; --accent2: 235 203 139;
+    --s100: 236 239 244; --s200: 229 233 240; --s300: 216 222 233; --s400: 176 186 204;
+    --s500: 139 150 170; --s600: 106 118 140; --s700: 76 86 106; --s800: 67 76 94; --err: 191 97 106;
+  }
+  [data-theme="serika"] {
+    --bg: 50 52 55; --panel: 42 44 47; --accent: 226 183 20; --accent-dim: 173 140 16; --accent2: 226 183 20;
+    --s100: 226 225 216; --s200: 209 208 197; --s300: 185 184 174; --s400: 150 150 145;
+    --s500: 118 120 122; --s600: 100 102 105; --s700: 78 80 84; --s800: 64 66 70; --err: 202 71 84;
+  }
+  [data-theme="dracula"] {
+    --bg: 40 42 54; --panel: 49 52 68; --accent: 189 147 249; --accent-dim: 150 108 220; --accent2: 255 121 198;
+    --s100: 248 248 242; --s200: 236 236 230; --s300: 208 211 228; --s400: 165 170 196;
+    --s500: 130 137 170; --s600: 98 114 164; --s700: 74 78 100; --s800: 62 66 86; --err: 255 85 85;
+  }
+
+  html { color-scheme: dark; }
+  * { -webkit-tap-highlight-color: transparent; }
+  html, body { background: rgb(var(--bg)); }
+  body { font-family: 'JetBrains Mono', monospace; transition: background-color .25s ease; }
+  ::selection { background: rgb(var(--accent) / .25); color: inherit; }
+
+  #caretEl {
+    position: absolute;
+    top: 0; left: 0;
+    width: 2px;
+    z-index: 5;
+    background: rgb(var(--accent2));
+    border-radius: 2px;
+    opacity: 1;
+    pointer-events: none;
+    /* Ultra-smooth caret: slides between characters/lines instead of jumping. */
+    transition: left 0.08s ease-out, top 0.08s ease-out, height 0.08s ease-out;
+  }
+  /* Only blink when idle (before typing starts / paused) — stays rock-solid while
+     the user is actively typing so it never visually "disappears" mid-flow. */
+  #caretEl.caret-idle { animation: blink 1.05s step-start infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  #wordsContainer {
+    position: relative;
+    will-change: transform;
+    transition: transform 0.22s ease-out;
+  }
+
+  .letter { position: relative; }
+  .letter-pending { color: rgb(var(--s600)); }
+  .letter-correct { color: rgb(var(--s200)); }
+  .letter-incorrect { color: rgb(var(--err)); }
+  .letter-extra { color: rgb(var(--err) / .8); }
+
+  .word { position: relative; }
+  .word-mistyped::after {
+    content: '';
+    position: absolute; left: 0; right: 0; bottom: -5px;
+    height: 2px; background: rgb(var(--err)); opacity: .55; border-radius: 2px;
+  }
+  .word.clickable-word:hover .letter-pending,
+  .word.clickable-word:hover .letter-correct { text-decoration: underline dotted rgb(var(--s500)) 2px; text-underline-offset: 4px; }
+
+  #hiddenInput { position: fixed; top: -100px; left: -100px; width: 1px; height: 1px; opacity: 0; }
+
+  .fade-in { animation: fadeIn .18s ease-out; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(4px);} to {opacity:1; transform: translateY(0);} }
+
+  .scrollbar-none::-webkit-scrollbar { display:none; }
+  .scrollbar-none { scrollbar-width: none; }
+  .thin-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--s700)) transparent; }
+  .thin-scroll::-webkit-scrollbar { width: 6px; }
+  .thin-scroll::-webkit-scrollbar-thumb { background: rgb(var(--s700)); border-radius: 6px; }
+
+  .chip { transition: background-color .15s ease, color .15s ease; }
+  .kbd { border: 1px solid rgb(var(--s700)); border-bottom-width: 2px; }
+
+  .speak-btn.speaking { color: rgb(var(--accent)); background: rgb(var(--accent) / .12); animation: speakPulse 1s ease-in-out infinite; }
+  .speak-btn.speaking .wave { animation: waveFlash .9s ease-in-out infinite; }
+  @keyframes speakPulse { 0%,100% { box-shadow: 0 0 0 0 rgb(var(--accent) / .45); } 50% { box-shadow: 0 0 0 7px rgb(var(--accent) / 0); } }
+  @keyframes waveFlash { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+
+  .komorebi:hover { text-shadow: 0 0 14px rgb(var(--accent) / .55); }
+
+  #themeMenu li[aria-selected="true"] { color: rgb(var(--accent)); }
+  #topicMenu li[aria-selected="true"] .topic-title { color: rgb(var(--accent)); }
+  .pb-pop { animation: pbPop .7s ease-out; }
+  @keyframes pbPop { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+</style>
+</head>
+<body class="min-h-screen bg-bg text-slate-300 selection:bg-teal/30 flex flex-col">
+
+<!-- ============ HEADER ============ -->
+<header class="w-full max-w-6xl mx-auto px-6 pt-8 pb-4 flex items-center justify-between gap-3">
+  <div class="flex items-center gap-2.5 select-none" aria-label="Komorebi Type">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-teal shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>
+    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-100 leading-none">Komorebi <span class="text-teal font-semibold">Type</span></h1>
+  </div>
+  <div class="flex items-center gap-2">
+    <button id="soundToggle" type="button" title="Mechanical keyboard sounds" aria-pressed="false" class="chip flex items-center gap-2 px-3 py-1.5 rounded-lg bg-panel text-xs text-slate-500 hover:text-slate-300">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+      <span class="hidden sm:inline">sound</span>
+      <span id="soundState" class="uppercase tracking-wider text-[10px]">off</span>
+    </button>
+    <div class="relative" id="themeWrap">
+      <button id="themeBtn" type="button" aria-haspopup="listbox" aria-expanded="false" title="Change theme" class="chip flex items-center gap-2 px-3 py-1.5 rounded-lg bg-panel text-xs text-slate-400 hover:text-slate-200">
+        <span id="themeSwatch" class="flex -space-x-1"></span>
+        <span id="themeName" class="hidden sm:inline">Dark Slate</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <ul id="themeMenu" role="listbox" class="hidden absolute right-0 mt-2 w-48 z-30 bg-panel border border-slate-700 rounded-xl shadow-2xl shadow-black/40 p-1 text-xs"></ul>
+    </div>
+  </div>
+</header>
+
+<!-- ============ CONFIG BAR ============ -->
+<div id="configBar" class="w-full max-w-6xl mx-auto px-6 flex flex-wrap items-center justify-center gap-2 mb-4 text-sm">
+  <div class="flex items-center bg-panel rounded-lg p-1 gap-1">
+    <button id="punctToggle" class="chip px-3 py-1.5 rounded-md text-slate-500 hover:text-slate-300">@ punctuation</button>
+    <button id="numToggle" class="chip px-3 py-1.5 rounded-md text-slate-500 hover:text-slate-300"># numbers</button>
+  </div>
+  <div class="w-px h-5 bg-slate-700 mx-1"></div>
+  <div class="flex items-center bg-panel rounded-lg p-1 gap-1">
+    <button data-mode="time" class="mode-btn chip px-3 py-1.5 rounded-md text-teal bg-teal/10">time</button>
+    <button data-mode="words" class="mode-btn chip px-3 py-1.5 rounded-md text-slate-500 hover:text-slate-300">words</button>
+  </div>
+  <div class="w-px h-5 bg-slate-700 mx-1"></div>
+  <div id="valueGroup" class="flex items-center bg-panel rounded-lg p-1 gap-1"></div>
+  <div class="w-px h-5 bg-slate-700 mx-1"></div>
+  <div class="relative" id="topicWrap">
+    <button id="topicBtn" type="button" aria-haspopup="listbox" aria-expanded="false" title="Choose a vocabulary topic" class="chip flex items-center gap-2 bg-panel rounded-lg px-3 py-2.5 text-slate-400 hover:text-slate-200">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>
+      <span class="text-slate-500">topic</span>
+      <span id="topicName" class="text-amber font-medium">General C1</span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <ul id="topicMenu" role="listbox" class="hidden absolute left-1/2 -translate-x-1/2 mt-2 w-72 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto thin-scroll z-30 bg-panel border border-slate-700 rounded-xl shadow-2xl shadow-black/40 p-1"></ul>
+  </div>
+</div>
+
+<!-- ============ PERSONAL STATS ============ -->
+<div id="statsStrip" class="w-full max-w-6xl mx-auto px-6 mb-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-500">
+  <span title="Your highest net WPM (across all modes)">🏆 personal best <b id="pbWpm" class="text-amber font-semibold">—</b> <span class="text-slate-600">wpm</span></span>
+  <span class="text-slate-700">·</span>
+  <span><b id="totalWords" class="text-slate-300 font-semibold">0</b> words typed</span>
+  <span class="text-slate-700">·</span>
+  <span><b id="totalTests" class="text-slate-300 font-semibold">0</b> tests</span>
+  <button id="resetStatsBtn" type="button" title="Reset saved stats" class="text-slate-700 hover:text-slate-400 transition-colors">reset</button>
+</div>
+
+<!-- ============ LIVE STATS ============ -->
+<div id="liveStats" class="w-full max-w-6xl mx-auto px-6 mb-3 flex items-center justify-between text-teal font-semibold text-xl opacity-0 transition-opacity duration-200">
+  <span id="statPrimary">60</span>
+  <div class="flex items-center gap-6 text-sm">
+    <span class="text-slate-500">wpm <span id="statWpm" class="text-slate-200 font-semibold">0</span></span>
+    <span class="text-slate-500">acc <span id="statAcc" class="text-slate-200 font-semibold">100%</span></span>
+  </div>
+</div>
+
+<!-- ============ TYPING AREA ============ -->
+<main class="flex-1 w-full max-w-6xl mx-auto px-6 flex flex-col justify-center">
+  <div id="typingArea" class="relative rounded-xl outline-none cursor-text" tabindex="0">
+    <div id="wordsWrapper" class="overflow-hidden scrollbar-none" style="height: 9.6rem;">
+      <div id="wordsContainer" class="flex flex-wrap content-start gap-x-3 gap-y-2 text-2xl leading-[2.1]"></div>
+    </div>
+    <div id="focusOverlay" class="absolute inset-0 bg-bg/90 backdrop-blur-[1px] rounded-xl flex items-center justify-center text-slate-400 text-sm cursor-text">
+      click here or press any key to focus
+    </div>
+  </div>
+
+  <div class="flex items-center justify-center gap-4 mt-8 text-xs text-slate-600">
+    <button id="restartBtn" title="Restart test" class="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-panel hover:text-slate-300 transition-colors">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      restart
+    </button>
+    <span class="text-slate-700">|</span>
+    <span>press <span class="kbd px-1.5 py-0.5 rounded text-slate-400">tab</span> + <span class="kbd px-1.5 py-0.5 rounded text-slate-400">enter</span> to restart</span>
+  </div>
+</main>
+
+<footer class="w-full max-w-6xl mx-auto px-6 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] mt-auto flex flex-col items-center gap-3 text-center">
+  <p class="text-xs text-slate-600">click any word — anytime — to see its definition, pronunciation &amp; translation</p>
+  <div class="w-10 h-px bg-slate-800"></div>
+  <p class="text-xs tracking-wide text-slate-500 select-none">
+    Designed with <span class="text-rose-400/70" aria-label="love">❤️</span> by
+    <span class="komorebi group relative inline-block cursor-default font-medium text-slate-400 transition-all duration-300 hover:text-teal">Komorebi Studio<span class="absolute left-0 -bottom-0.5 h-px w-full origin-left scale-x-0 bg-teal/70 transition-transform duration-300 group-hover:scale-x-100"></span></span>
+  </p>
+</footer>
+
+<input id="hiddenInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+
+<!-- ============ RESULTS MODAL ============ -->
+<div id="resultsModal" class="fixed inset-0 bg-bg/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 z-40 hidden">
+  <div class="fade-in bg-panel border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3rem)] flex flex-col relative">
+    <div id="resultsScroll" class="thin-scroll flex-1 min-h-0 overflow-y-auto px-6 sm:px-8 pt-6 sm:pt-8 pb-2">
+
+      <!-- post-test summary -->
+      <div>
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-teal text-xs uppercase tracking-wider">test complete</p>
+          <p id="resultPB" class="text-xs text-slate-500 text-right"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-6 my-5">
+          <div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <p class="text-5xl font-bold text-slate-100" id="resultWpm">0</p>
+              <span id="resultPbBadge" class="hidden"></span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">wpm</p>
+          </div>
+          <div>
+            <p class="text-5xl font-bold text-slate-100" id="resultAcc">0%</p>
+            <p class="text-xs text-slate-500 mt-1">accuracy</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-center text-sm">
+          <div class="bg-bg rounded-lg py-3">
+            <p class="text-slate-200 font-semibold" id="resultRaw">0</p>
+            <p class="text-slate-500 text-xs mt-0.5">raw wpm</p>
+          </div>
+          <div class="bg-bg rounded-lg py-3">
+            <p class="text-slate-200 font-semibold" id="resultMistakes">0</p>
+            <p class="text-slate-500 text-xs mt-0.5">mistakes</p>
+          </div>
+          <div class="bg-bg rounded-lg py-3">
+            <p class="text-slate-200 font-semibold" id="resultTime">0s</p>
+            <p class="text-slate-500 text-xs mt-0.5">time</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- personal bests -->
+      <div id="pbCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5"></div>
+
+      <!-- C1 review -->
+      <div class="mt-6">
+        <div class="flex items-center justify-between gap-3 mb-2">
+          <h3 class="text-xs uppercase tracking-wider text-slate-400">vocabulary from this test <span id="vocabCount" class="text-teal"></span></h3>
+          <span class="text-[11px] text-slate-600 hidden sm:inline">tap a word for an example</span>
+        </div>
+        <div id="vocabSummary" class="space-y-2"></div>
+      </div>
+
+      <!-- recent history -->
+      <div id="historySection" class="mt-7 pb-4"></div>
+    </div>
+    <div class="px-6 sm:px-8 pt-4 pb-6 sm:pb-8 shrink-0 border-t border-slate-800">
+      <button id="modalRestartBtn" class="w-full py-3 rounded-lg bg-teal hover:bg-teal-dim text-bg font-semibold transition-colors">
+        restart test <span class="opacity-60 font-normal">(tab + enter)</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VOCAB DEFINE CARD ============ -->
+<div id="defineCard" class="fixed inset-0 z-[100] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="fade-in bg-panel border border-teal/30 rounded-xl shadow-2xl shadow-black/50 w-96 max-w-[92vw] max-h-[85vh] overflow-y-auto thin-scroll p-6">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <h3 id="dcWord" class="text-xl font-bold text-slate-100"></h3>
+          <span id="dcPos" class="text-xs text-teal bg-teal/10 px-2 py-0.5 rounded-full"></span>
+        </div>
+        <div class="flex items-center gap-2 mt-1.5">
+          <button id="speakBtn" type="button" title="Pronounce word" aria-label="Pronounce word" class="speak-btn flex items-center justify-center w-8 h-8 rounded-full text-slate-400 hover:text-teal hover:bg-teal/10 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wave" d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          </button>
+          <p id="dcPhonetic" class="text-slate-500 text-sm"></p>
+          <button id="autoSpeakBtn" type="button" title="Auto-play pronunciation when a card opens" class="ml-auto text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-slate-700 text-slate-500 hover:text-slate-300 transition-colors">auto</button>
+        </div>
+      </div>
+      <button id="dcClose" class="text-slate-500 hover:text-slate-200 -mt-1 -mr-1 p-1">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="mt-3 space-y-3 text-sm">
+      <p id="dcDefinition" class="text-slate-300 leading-relaxed"></p>
+      <p id="dcTranslation" class="text-amber font-medium"></p>
+      <div id="dcExampleWrap" class="rounded-lg bg-bg/70 border border-slate-800 pl-3 pr-3 py-2.5">
+        <p class="text-[10px] uppercase tracking-wider text-slate-600 mb-1">Example</p>
+        <p id="dcExample" class="text-slate-400 italic leading-relaxed"></p>
+        <p id="dcExampleCn" class="text-slate-500 leading-relaxed mt-1.5 not-italic"></p>
+      </div>
+    </div>
+    <p id="dcPausedNote" class="text-xs text-slate-600 mt-4 pt-3 border-t border-slate-800">⏸ timer paused while you read</p>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   VOCAB DATASET — curated SAT / GRE level words
+   ========================================================= */
+const VOCAB = {
+  subsequent:   { pos:'adjective', phonetic:'/ˈsʌb.sɪ.kwənt/', def:'Coming after something in time or order.', ex:'Subsequent studies confirmed the original findings.', cn:'随后的，后来的', exCn:'后续的研究证实了最初的发现。' },
+  inevitably:   { pos:'adverb', phonetic:'/ɪˈnev.ɪ.tə.bli/', def:'In a way that cannot be avoided or prevented.', ex:'Rapid growth inevitably puts pressure on public services.', cn:'不可避免地', exCn:'快速增长不可避免地给公共服务带来压力。' },
+  persistent:   { pos:'adjective', phonetic:'/pəˈsɪs.tənt/', def:'Continuing firmly or for a long time, despite difficulty.', ex:'Persistent effort is the key to language learning.', cn:'持续的，坚持不懈的', exCn:'持续的努力是语言学习的关键。' },
+  advocate:     { pos:'verb', phonetic:'/ˈæd.və.keɪt/', def:'To publicly support or recommend a policy or idea.', ex:'Many experts advocate a shorter working week.', cn:'提倡，拥护', exCn:'许多专家提倡缩短工作周。' },
+  plausible:    { pos:'adjective', phonetic:'/ˈplɔː.zə.bəl/', def:'Seeming reasonable or likely to be true.', ex:'This is a plausible explanation for the sudden decline.', cn:'貌似合理的，可信的', exCn:'这是对这次骤降的一个合理解释。' },
+  explicit:     { pos:'adjective', phonetic:'/ɪkˈsplɪs.ɪt/', def:'Stated clearly and in detail, leaving no room for doubt.', ex:'The instructions were explicit about the deadline.', cn:'明确的，清楚的', exCn:'说明中明确写出了截止日期。' },
+  coherent:     { pos:'adjective', phonetic:'/kəʊˈhɪə.rənt/', def:'Logical, well organised, and easy to follow.', ex:'A good essay presents a coherent argument from start to finish.', cn:'连贯的，条理清晰的', exCn:'一篇好的文章从头到尾都呈现出连贯的论点。' },
+  preliminary:  { pos:'adjective', phonetic:'/prɪˈlɪm.ɪ.nər.i/', def:'Coming before the main part; introductory.', ex:'Preliminary results suggest the treatment is effective.', cn:'初步的，预备的', exCn:'初步结果表明该疗法是有效的。' },
+  constraint:   { pos:'noun', phonetic:'/kənˈstreɪnt/', def:'A limit or restriction on what can be done.', ex:'Budget constraints delayed the project.', cn:'限制，约束', exCn:'预算限制延误了这个项目。' },
+  dynamic:      { pos:'adjective', phonetic:'/daɪˈnæm.ɪk/', def:'Constantly changing, active, or full of energy.', ex:'The company operates in a dynamic market.', cn:'动态的，充满活力的', exCn:'这家公司处于一个充满活力的市场中。' },
+  assertion:    { pos:'noun', phonetic:'/əˈsɜː.ʃən/', def:'A confident statement that something is true.', ex:'The assertion was not supported by any evidence.', cn:'断言，主张', exCn:'这一断言没有得到任何证据的支持。' },
+  comprehensive:{ pos:'adjective', phonetic:'/ˌkɒm.prɪˈhen.sɪv/', def:'Complete and including everything that is necessary.', ex:'The report gives a comprehensive review of the topic.', cn:'全面的，综合的', exCn:'这份报告对该主题进行了全面的回顾。' },
+  diminish:     { pos:'verb', phonetic:'/dɪˈmɪn.ɪʃ/', def:'To become or make something smaller or less important.', ex:'Constant noise can diminish concentration.', cn:'减少，减弱', exCn:'持续的噪音会削弱注意力。' },
+  profound:     { pos:'adjective', phonetic:'/prəˈfaʊnd/', def:'Very great or intense; showing deep understanding.', ex:'The internet has had a profound effect on education.', cn:'深刻的，意义深远的', exCn:'互联网对教育产生了深远的影响。' },
+  prominent:    { pos:'adjective', phonetic:'/ˈprɒm.ɪ.nənt/', def:'Important, well known, or easily noticed.', ex:'She is a prominent figure in environmental policy.', cn:'突出的，著名的', exCn:'她是环境政策领域的一位杰出人物。' },
+  scrutiny:     { pos:'noun', phonetic:'/ˈskruː.tɪ.ni/', def:'Careful and detailed examination.', ex:'The proposal came under close scrutiny.', cn:'仔细审查，详察', exCn:'这项提案受到了严格的审查。' },
+  foster:       { pos:'verb', phonetic:'/ˈfɒs.tər/', def:'To encourage the development of something.', ex:'Schools should foster creativity and critical thinking.', cn:'促进，培养', exCn:'学校应该培养创造力和批判性思维。' },
+  facilitate:   { pos:'verb', phonetic:'/fəˈsɪl.ɪ.teɪt/', def:'To make an action or process easier.', ex:'New software will facilitate communication between teams.', cn:'促进，使便利', exCn:'新软件将促进团队之间的沟通。' },
+  emphasize:    { pos:'verb', phonetic:'/ˈem.fə.saɪz/', def:'To give special importance or attention to something.', ex:'The author emphasizes the need for reform.', cn:'强调，着重', exCn:'作者强调了改革的必要性。' },
+  articulate:   { pos:'verb', phonetic:'/ɑːˈtɪk.jʊ.leɪt/', def:'To express ideas or feelings clearly in words.', ex:'She could clearly articulate her reasons for leaving.', cn:'清楚地表达', exCn:'她能够清楚地表达自己离开的原因。' },
+  substantial:  { pos:'adjective', phonetic:'/səbˈstæn.ʃəl/', def:'Large in amount, value, or importance.', ex:'There has been a substantial increase in online shopping.', cn:'大量的，重大的', exCn:'网上购物出现了大幅增长。' },
+  fundamental:  { pos:'adjective', phonetic:'/ˌfʌn.dəˈmen.təl/', def:'Forming the basis of something; of central importance.', ex:'Clean water is a fundamental human need.', cn:'基本的，根本的', exCn:'干净的水是人类的基本需求。' },
+  crucial:      { pos:'adjective', phonetic:'/ˈkruː.ʃəl/', def:'Extremely important; necessary for success.', ex:'Early diagnosis is crucial for effective treatment.', cn:'至关重要的', exCn:'早期诊断对有效治疗至关重要。' },
+  controversial:{ pos:'adjective', phonetic:'/ˌkɒn.trəˈvɜː.ʃəl/', def:'Causing public disagreement or debate.', ex:'The controversial policy divided the public.', cn:'有争议的', exCn:'这项有争议的政策使公众产生了分歧。' },
+  inherent:     { pos:'adjective', phonetic:'/ɪnˈher.ənt/', def:'Existing as a natural and permanent part of something.', ex:'There are inherent risks in any investment.', cn:'固有的，内在的', exCn:'任何投资都存在固有的风险。' },
+  implication:  { pos:'noun', phonetic:'/ˌɪm.plɪˈkeɪ.ʃən/', def:'A possible effect or result; something suggested but not stated.', ex:'The findings have serious implications for public health.', cn:'影响，含义', exCn:'这些发现对公共健康有严重的影响。' },
+  undermine:    { pos:'verb', phonetic:'/ˌʌn.dəˈmaɪn/', def:'To weaken something gradually.', ex:'Constant criticism can undermine a person’s confidence.', cn:'逐渐削弱，破坏', exCn:'不断的批评会削弱一个人的自信。' },
+  underlying:   { pos:'adjective', phonetic:'/ˌʌn.dəˈlaɪ.ɪŋ/', def:'Forming the hidden basis or cause of something.', ex:'We need to address the underlying causes of poverty.', cn:'潜在的，根本的', exCn:'我们需要解决贫困问题背后的根本原因。' },
+  contemporary: { pos:'adjective', phonetic:'/kənˈtem.pər.er.i/', def:'Belonging to the present time; modern.', ex:'Contemporary art often challenges traditional ideas.', cn:'当代的', exCn:'当代艺术常常挑战传统观念。' },
+  demonstrate:  { pos:'verb', phonetic:'/ˈdem.ən.streɪt/', def:'To show clearly that something is true, using evidence.', ex:'The experiment demonstrates how heat affects growth.', cn:'证明，展示', exCn:'这个实验证明了热量如何影响生长。' },
+  acknowledge:  { pos:'verb', phonetic:'/əkˈnɒl.ɪdʒ/', def:'To accept or admit that something is true or exists.', ex:'Most experts acknowledge the need for further research.', cn:'承认，认可', exCn:'大多数专家都承认需要进一步研究。' },
+  alleviate:    { pos:'verb', phonetic:'/əˈliː.vi.eɪt/', def:'To make a problem or pain less severe.', ex:'Building more housing could alleviate the crisis.', cn:'减轻，缓解', exCn:'建造更多住房可以缓解这场危机。' },
+  arbitrary:    { pos:'adjective', phonetic:'/ˈɑː.bɪ.trər.i/', def:'Based on random choice rather than reason or a system.', ex:'The rules seemed arbitrary and unfair.', cn:'随意的，武断的', exCn:'这些规定看起来随意而不公平。' },
+  comprise:     { pos:'verb', phonetic:'/kəmˈpraɪz/', def:'To consist of or be made up of certain parts.', ex:'The committee comprises twelve elected members.', cn:'包含，由…组成', exCn:'该委员会由十二名当选成员组成。' },
+  contradict:   { pos:'verb', phonetic:'/ˌkɒn.trəˈdɪkt/', def:'To state the opposite of; to be inconsistent with.', ex:'The new data contradict the earlier claim.', cn:'与…矛盾，反驳', exCn:'新的数据与先前的说法相矛盾。' },
+  criterion:    { pos:'noun', phonetic:'/kraɪˈtɪə.ri.ən/', def:'A standard used to judge or decide something.', ex:'Experience is the main criterion for selection.', cn:'标准，准则', exCn:'经验是选拔的主要标准。' },
+  deteriorate:  { pos:'verb', phonetic:'/dɪˈtɪə.ri.ə.reɪt/', def:'To become worse over time.', ex:'Air quality has deteriorated in recent years.', cn:'恶化，变坏', exCn:'近年来空气质量已经恶化。' },
+  derive:       { pos:'verb', phonetic:'/dɪˈraɪv/', def:'To obtain something from a source; to originate from.', ex:'Many English words derive from Latin.', cn:'源自，获得', exCn:'许多英语单词源自拉丁语。' },
+  discrepancy:  { pos:'noun', phonetic:'/dɪˈskrep.ən.si/', def:'A difference between things that should be the same.', ex:'There is a discrepancy between the two sets of figures.', cn:'差异，不一致', exCn:'这两组数字之间存在差异。' },
+  elaborate:    { pos:'verb', phonetic:'/ɪˈlæb.ə.reɪt/', def:'To give more detail or information about something.', ex:'Could you elaborate on your second point?', cn:'详细阐述', exCn:'你能详细说明一下你的第二点吗？' },
+  encompass:    { pos:'verb', phonetic:'/ɪnˈkʌm.pəs/', def:'To include a wide range of things.', ex:'The course encompasses history, politics, and economics.', cn:'包含，涵盖', exCn:'该课程涵盖历史、政治和经济学。' },
+  enhance:      { pos:'verb', phonetic:'/ɪnˈhɑːns/', def:'To improve the quality, value, or strength of something.', ex:'Regular exercise can enhance mental well-being.', cn:'增强，提高', exCn:'经常锻炼可以提升心理健康。' },
+  evaluate:     { pos:'verb', phonetic:'/ɪˈvæl.ju.eɪt/', def:'To judge the value or quality of something carefully.', ex:'Students must evaluate the reliability of each source.', cn:'评估，评价', exCn:'学生必须评估每个来源的可靠性。' },
+  exacerbate:   { pos:'verb', phonetic:'/ɪɡˈzæs.ə.beɪt/', def:'To make a bad situation worse.', ex:'Cutting funding will only exacerbate the problem.', cn:'使恶化，加剧', exCn:'削减资金只会使问题更加恶化。' },
+  feasible:     { pos:'adjective', phonetic:'/ˈfiː.zə.bəl/', def:'Possible and practical to do.', ex:'It is not feasible to complete the work by Friday.', cn:'可行的', exCn:'星期五之前完成这项工作是不可行的。' },
+  fluctuate:    { pos:'verb', phonetic:'/ˈflʌk.tʃu.eɪt/', def:'To rise and fall irregularly.', ex:'Prices fluctuate depending on the season.', cn:'波动，起伏', exCn:'价格会随着季节波动。' },
+  hypothesis:   { pos:'noun', phonetic:'/haɪˈpɒθ.ə.sɪs/', def:'A proposed explanation that can be tested.', ex:'The experiment was designed to test her hypothesis.', cn:'假设，假说', exCn:'这个实验是为了检验她的假设而设计的。' },
+  imply:        { pos:'verb', phonetic:'/ɪmˈplaɪ/', def:'To suggest something without saying it directly.', ex:'The results imply that further research is needed.', cn:'暗示，意味着', exCn:'这些结果暗示需要进一步研究。' },
+  incorporate:  { pos:'verb', phonetic:'/ɪnˈkɔː.pər.eɪt/', def:'To include something as part of a whole.', ex:'The design incorporates several eco-friendly features.', cn:'纳入，包含', exCn:'这个设计融入了多项环保功能。' },
+  indicate:     { pos:'verb', phonetic:'/ˈɪn.dɪ.keɪt/', def:'To show or point out that something exists or is true.', ex:'Recent surveys indicate a shift in public opinion.', cn:'表明，指出', exCn:'最近的调查表明公众舆论出现了转变。' },
+  integrate:    { pos:'verb', phonetic:'/ˈɪn.tɪ.ɡreɪt/', def:'To combine parts so that they work together as a whole.', ex:'Schools are trying to integrate technology into lessons.', cn:'整合，融入', exCn:'学校正努力将技术融入课堂。' },
+  interpret:    { pos:'verb', phonetic:'/ɪnˈtɜː.prɪt/', def:'To explain or understand the meaning of something.', ex:'Data can be interpreted in more than one way.', cn:'解释，理解', exCn:'数据可以有不止一种解读方式。' },
+  mitigate:     { pos:'verb', phonetic:'/ˈmɪt.ɪ.ɡeɪt/', def:'To make something less harmful or serious.', ex:'Trees help mitigate the effects of climate change.', cn:'减轻，缓和', exCn:'树木有助于减轻气候变化的影响。' },
+  notion:       { pos:'noun', phonetic:'/ˈnəʊ.ʃən/', def:'An idea, belief, or understanding of something.', ex:'The notion of a fixed career is becoming outdated.', cn:'观念，概念', exCn:'固定职业生涯的观念正变得过时。' },
+  obstacle:     { pos:'noun', phonetic:'/ˈɒb.stə.kəl/', def:'Something that blocks progress or makes it difficult.', ex:'Lack of funding remains the biggest obstacle.', cn:'障碍', exCn:'资金不足仍是最大的障碍。' },
+  outcome:      { pos:'noun', phonetic:'/ˈaʊt.kʌm/', def:'The final result of a process or event.', ex:'The outcome of the election surprised many analysts.', cn:'结果，成果', exCn:'这次选举的结果让许多分析人士感到意外。' },
+  paradigm:     { pos:'noun', phonetic:'/ˈpær.ə.daɪm/', def:'A typical model or pattern of how something is done or understood.', ex:'The discovery led to a paradigm shift in physics.', cn:'范式，典范', exCn:'这一发现引发了物理学的范式转变。' },
+  perspective:  { pos:'noun', phonetic:'/pəˈspek.tɪv/', def:'A particular way of thinking about something.', ex:'The essay offers a fresh perspective on globalisation.', cn:'观点，视角', exCn:'这篇文章对全球化提供了一个新的视角。' },
+  phenomenon:   { pos:'noun', phonetic:'/fəˈnɒm.ɪ.nən/', def:'A fact or event that can be observed, especially an unusual one.', ex:'Remote work is a relatively new phenomenon.', cn:'现象', exCn:'远程办公是一个相对较新的现象。' },
+  predominantly:{ pos:'adverb', phonetic:'/prɪˈdɒm.ɪ.nənt.li/', def:'Mainly; for the most part.', ex:'The survey sample was predominantly female.', cn:'主要地，大多', exCn:'调查样本主要是女性。' },
+  prevalent:    { pos:'adjective', phonetic:'/ˈprev.əl.ənt/', def:'Widespread or common at a particular time or place.', ex:'Obesity is increasingly prevalent in many countries.', cn:'普遍的，流行的', exCn:'肥胖在许多国家日益普遍。' },
+  priority:     { pos:'noun', phonetic:'/praɪˈɒr.ɪ.ti/', def:'Something treated as more important than other things.', ex:'Public safety must be our top priority.', cn:'优先事项', exCn:'公共安全必须是我们的首要任务。' },
+  rational:     { pos:'adjective', phonetic:'/ˈræʃ.ən.əl/', def:'Based on reason and logic rather than emotion.', ex:'We need a rational approach to the problem.', cn:'理性的，合理的', exCn:'我们需要以理性的方式处理这个问题。' },
+  reinforce:    { pos:'verb', phonetic:'/ˌriː.ɪnˈfɔːs/', def:'To strengthen an idea, feeling, or structure.', ex:'These examples reinforce the writer’s main argument.', cn:'加强，巩固', exCn:'这些例子强化了作者的主要论点。' },
+  reluctant:    { pos:'adjective', phonetic:'/rɪˈlʌk.tənt/', def:'Unwilling and hesitant to do something.', ex:'Many voters were reluctant to support the change.', cn:'不情愿的', exCn:'许多选民不愿意支持这项变革。' },
+  rigorous:     { pos:'adjective', phonetic:'/ˈrɪɡ.ər.əs/', def:'Extremely thorough, careful, and strict.', ex:'The study followed a rigorous testing procedure.', cn:'严谨的，严格的', exCn:'这项研究遵循了严格的测试程序。' },
+  sustain:      { pos:'verb', phonetic:'/səˈsteɪn/', def:'To keep something going over time.', ex:'It is hard to sustain economic growth without investment.', cn:'维持，支撑', exCn:'没有投资很难维持经济增长。' },
+  tangible:     { pos:'adjective', phonetic:'/ˈtæn.dʒə.bəl/', def:'Clear and real enough to be seen or measured.', ex:'The project produced tangible benefits for local families.', cn:'切实的，有形的', exCn:'这个项目为当地家庭带来了切实的好处。' },
+  thereby:      { pos:'adverb', phonetic:'/ðeəˈbaɪ/', def:'As a result of that action.', ex:'The firm cut costs, thereby increasing its profits.', cn:'因此，从而', exCn:'这家公司削减了成本，从而提高了利润。' },
+  transform:    { pos:'verb', phonetic:'/trænsˈfɔːm/', def:'To change completely in form or nature.', ex:'Smartphones have transformed the way we communicate.', cn:'转变，彻底改变', exCn:'智能手机已经彻底改变了我们沟通的方式。' },
+  viable:       { pos:'adjective', phonetic:'/ˈvaɪ.ə.bəl/', def:'Able to work successfully; capable of succeeding.', ex:'Solar power is now a viable alternative to coal.', cn:'切实可行的', exCn:'太阳能现在已成为煤炭的一个可行替代方案。' },
+  widespread:   { pos:'adjective', phonetic:'/ˈwaɪd.spred/', def:'Found or happening over a large area or among many people.', ex:'There is widespread concern about data privacy.', cn:'广泛的，普遍的', exCn:'人们普遍担忧数据隐私问题。' },
+  substantiate: { pos:'verb', phonetic:'/səbˈstæn.ʃi.eɪt/', def:'To provide evidence that proves something is true.', ex:'You must substantiate your claims with reliable data.', cn:'证实，证明', exCn:'你必须用可靠的数据来证实你的说法。' },
+  compelling:   { pos:'adjective', phonetic:'/kəmˈpel.ɪŋ/', def:'Very convincing or strongly interesting.', ex:'She made a compelling case for stricter regulation.', cn:'令人信服的，引人入胜的', exCn:'她为更严格的监管提出了令人信服的理由。' },
+  consistent:   { pos:'adjective', phonetic:'/kənˈsɪs.tənt/', def:'Always behaving or happening in the same way; not contradictory.', ex:'The results have been consistent across all trials.', cn:'一致的，始终如一的', exCn:'所有试验的结果都是一致的。' },
+  ambiguous:    { pos:'adjective', phonetic:'/æmˈbɪɡ.ju.əs/', def:'Open to more than one interpretation; unclear.', ex:'The wording of the law is ambiguous.', cn:'模棱两可的，含糊的', exCn:'这项法律的措辞含糊不清。' },
+};
+
+// words above = "General C1" academic essay pool
+const GENERAL_WORDS = Object.keys(VOCAB);
+
+// topic-specific C1 essay vocabulary
+Object.assign(VOCAB, {
+  // ---- Environment & Nature ----
+  sustainability: { pos:'noun', phonetic:'/səˌsteɪ.nəˈbɪl.ə.ti/', def:'The ability to be maintained over time without harming the environment or using up resources.', ex:'Corporate sustainability now influences how consumers choose brands.', cn:'可持续性', exCn:'企业的可持续性如今影响着消费者对品牌的选择。' },
+  degradation:    { pos:'noun', phonetic:'/ˌdeɡ.rəˈdeɪ.ʃən/', def:'The process of becoming worse in quality or condition.', ex:'Soil degradation threatens food production in many regions.', cn:'退化，恶化', exCn:'土壤退化威胁着许多地区的粮食生产。' },
+  biodiversity:   { pos:'noun', phonetic:'/ˌbaɪ.əʊ.daɪˈvɜː.sə.ti/', def:'The variety of plant and animal life in a habitat or in the world.', ex:'Rainforests contain an extraordinary level of biodiversity.', cn:'生物多样性', exCn:'热带雨林拥有极其丰富的生物多样性。' },
+  ecological:     { pos:'adjective', phonetic:'/ˌiː.kəˈlɒdʒ.ɪ.kəl/', def:'Relating to living things and their environment.', ex:'The oil spill caused serious ecological damage.', cn:'生态的，生态学的', exCn:'这次漏油事故造成了严重的生态破坏。' },
+  depletion:      { pos:'noun', phonetic:'/dɪˈpliː.ʃən/', def:'A large reduction in the amount of something, especially resources.', ex:'The depletion of fish stocks has harmed coastal communities.', cn:'消耗，枯竭', exCn:'鱼类资源的枯竭损害了沿海社区的生计。' },
+  emission:       { pos:'noun', phonetic:'/ɪˈmɪʃ.ən/', def:'The release of gas, heat, or radiation into the air.', ex:'Governments aim to cut carbon emissions by half.', cn:'排放，排放物', exCn:'各国政府的目标是将碳排放量减少一半。' },
+  conservation:   { pos:'noun', phonetic:'/ˌkɒn.səˈveɪ.ʃən/', def:'The protection of natural resources, wildlife, and the environment.', ex:'Wildlife conservation depends on international cooperation.', cn:'保护，保育', exCn:'野生动物保护依赖于国际合作。' },
+  ecosystem:      { pos:'noun', phonetic:'/ˈiː.kəʊˌsɪs.təm/', def:'A community of living things interacting with their physical environment.', ex:'Coral reefs are among the most fragile ecosystems on Earth.', cn:'生态系统', exCn:'珊瑚礁是地球上最脆弱的生态系统之一。' },
+  renewable:      { pos:'adjective', phonetic:'/rɪˈnjuː.ə.bəl/', def:'Able to be replaced naturally, and so not running out.', ex:'Investment in renewable energy has grown sharply.', cn:'可再生的', exCn:'可再生能源的投资大幅增长。' },
+  habitat:        { pos:'noun', phonetic:'/ˈhæb.ɪ.tæt/', def:'The natural home of an animal or plant.', ex:'Urban expansion destroys the habitat of many species.', cn:'栖息地', exCn:'城市扩张破坏了许多物种的栖息地。' },
+  deforestation:  { pos:'noun', phonetic:'/diːˌfɒr.ɪˈsteɪ.ʃən/', def:'The clearing of trees from a large area.', ex:'Deforestation contributes significantly to global warming.', cn:'森林砍伐', exCn:'森林砍伐是造成全球变暖的重要原因。' },
+  contamination:  { pos:'noun', phonetic:'/kənˌtæm.ɪˈneɪ.ʃən/', def:'The presence of a harmful substance that makes something impure.', ex:'Industrial waste caused contamination of the river.', cn:'污染，玷污', exCn:'工业废物造成了这条河流的污染。' },
+  preservation:   { pos:'noun', phonetic:'/ˌprez.əˈveɪ.ʃən/', def:'The act of keeping something in its original or existing state.', ex:'The preservation of ancient forests is a global priority.', cn:'保存，维护', exCn:'保护古老森林是一项全球性的优先任务。' },
+  extinction:     { pos:'noun', phonetic:'/ɪkˈstɪŋk.ʃən/', def:'The complete disappearance of a species.', ex:'Hunting has pushed several species to the brink of extinction.', cn:'灭绝，绝种', exCn:'狩猎使多个物种濒临灭绝。' },
+
+  // ---- Technology & Future ----
+  innovation:     { pos:'noun', phonetic:'/ˌɪn.əˈveɪ.ʃən/', def:'A new idea, method, or device; the introduction of new things.', ex:'Constant innovation keeps technology firms competitive.', cn:'创新，革新', exCn:'持续的创新使科技公司保持竞争力。' },
+  automation:     { pos:'noun', phonetic:'/ˌɔː.təˈmeɪ.ʃən/', def:'The use of machines to do work that people once did.', ex:'Automation may replace many routine factory jobs.', cn:'自动化', exCn:'自动化可能会取代许多常规的工厂工作。' },
+  infrastructure: { pos:'noun', phonetic:'/ˈɪn.frəˌstrʌk.tʃər/', def:'The basic systems a society needs, such as roads, power, and networks.', ex:'Poor digital infrastructure limits access to online education.', cn:'基础设施', exCn:'数字基础设施落后限制了人们获取在线教育的机会。' },
+  artificial:     { pos:'adjective', phonetic:'/ˌɑː.tɪˈfɪʃ.əl/', def:'Made by people rather than occurring naturally.', ex:'Artificial intelligence is changing how doctors diagnose disease.', cn:'人工的，人造的', exCn:'人工智能正在改变医生诊断疾病的方式。' },
+  virtual:        { pos:'adjective', phonetic:'/ˈvɜː.tʃu.əl/', def:'Existing or done on computers or online rather than physically.', ex:'Virtual classrooms make learning possible from anywhere.', cn:'虚拟的', exCn:'虚拟课堂让人们可以在任何地方学习。' },
+  algorithm:      { pos:'noun', phonetic:'/ˈæl.ɡə.rɪ.ðəm/', def:'A set of rules a computer follows to solve a problem.', ex:'Social media algorithms decide which posts users see.', cn:'算法', exCn:'社交媒体算法决定了用户看到哪些帖子。' },
+  obsolete:       { pos:'adjective', phonetic:'/ˌɒb.səˈliːt/', def:'No longer used because something better exists.', ex:'Rapid change has made many skills obsolete.', cn:'过时的，淘汰的', exCn:'快速的变化使许多技能变得过时。' },
+  surveillance:   { pos:'noun', phonetic:'/səˈveɪ.ləns/', def:'Close observation of a person or group, especially by authorities.', ex:'Mass surveillance raises serious privacy concerns.', cn:'监视，监控', exCn:'大规模监控引发了严重的隐私担忧。' },
+  sophisticated:  { pos:'adjective', phonetic:'/səˈfɪs.tɪ.keɪ.tɪd/', def:'Highly developed and complex.', ex:'Hackers now use increasingly sophisticated methods.', cn:'精密的，复杂的', exCn:'黑客现在使用越来越复杂的手段。' },
+  disruptive:     { pos:'adjective', phonetic:'/dɪsˈrʌp.tɪv/', def:'Causing major change to an existing industry or way of working.', ex:'Ride-sharing was a disruptive force in the taxi industry.', cn:'颠覆性的，破坏性的', exCn:'网约车曾是出租车行业的一股颠覆性力量。' },
+  connectivity:   { pos:'noun', phonetic:'/ˌkɒn.ekˈtɪv.ə.ti/', def:'The ability to connect to networks or the internet.', ex:'Reliable connectivity is essential for remote work.', cn:'连通性，网络连接', exCn:'稳定的网络连接对远程办公至关重要。' },
+  prototype:      { pos:'noun', phonetic:'/ˈprəʊ.tə.taɪp/', def:'A first model of something from which later versions are developed.', ex:'Engineers tested the prototype before mass production.', cn:'原型，样机', exCn:'工程师在大规模生产之前测试了原型。' },
+
+  // ---- Society & Culture ----
+  diversity:      { pos:'noun', phonetic:'/daɪˈvɜː.sə.ti/', def:'The inclusion of people from a range of backgrounds and cultures.', ex:'Workplace diversity brings a wider range of ideas.', cn:'多样性', exCn:'职场多样性带来了更广泛的思路。' },
+  demographic:    { pos:'noun', phonetic:'/ˌdem.əˈɡræf.ɪk/', def:'A particular section of the population, such as an age group.', ex:'Advertisers often target the younger demographic.', cn:'人口统计群体', exCn:'广告商常常以年轻人群体为目标。' },
+  integration:    { pos:'noun', phonetic:'/ˌɪn.tɪˈɡreɪ.ʃən/', def:'The process of combining groups or parts into a unified whole.', ex:'The successful integration of newcomers benefits the whole community.', cn:'融合，整合', exCn:'新移民的成功融入使整个社区受益。' },
+  inequality:     { pos:'noun', phonetic:'/ˌɪn.ɪˈkwɒl.ə.ti/', def:'An unfair difference in wealth, status, or opportunity.', ex:'Income inequality has widened over the past decade.', cn:'不平等', exCn:'过去十年间收入不平等的差距扩大了。' },
+  heritage:       { pos:'noun', phonetic:'/ˈher.ɪ.tɪdʒ/', def:'Traditions and cultural features passed down through history.', ex:'The festival celebrates the region’s cultural heritage.', cn:'遗产，传统', exCn:'这个节日庆祝该地区的文化遗产。' },
+  stereotype:     { pos:'noun', phonetic:'/ˈster.i.ə.taɪp/', def:'A fixed, oversimplified idea about a group of people.', ex:'Films often reinforce harmful stereotypes.', cn:'刻板印象', exCn:'电影常常强化有害的刻板印象。' },
+  cohesion:       { pos:'noun', phonetic:'/kəʊˈhiː.ʒən/', def:'The state of a group being closely united.', ex:'Shared activities strengthen social cohesion.', cn:'凝聚力', exCn:'共同的活动增强了社会凝聚力。' },
+  marginalize:    { pos:'verb', phonetic:'/ˈmɑː.dʒɪ.nəl.aɪz/', def:'To treat a person or group as unimportant and push them to the edge of society.', ex:'Policies should not marginalize minority communities.', cn:'使边缘化', exCn:'政策不应使少数群体边缘化。' },
+  urbanization:   { pos:'noun', phonetic:'/ˌɜː.bən.aɪˈzeɪ.ʃən/', def:'The growth of towns and cities as more people move into them.', ex:'Rapid urbanization has put pressure on housing.', cn:'城市化', exCn:'快速的城市化给住房带来了压力。' },
+  globalization:  { pos:'noun', phonetic:'/ˌɡləʊ.bəl.aɪˈzeɪ.ʃən/', def:'The spread of trade, culture, and ideas across the world.', ex:'Globalization has connected economies but widened some gaps.', cn:'全球化', exCn:'全球化连接了各国经济，但也扩大了一些差距。' },
+  prejudice:      { pos:'noun', phonetic:'/ˈpredʒ.ə.dɪs/', def:'An unfair opinion formed without knowing the facts.', ex:'Education can help reduce prejudice.', cn:'偏见', exCn:'教育有助于减少偏见。' },
+// ---- Education & Youth ----
+  curriculum:      { pos:'noun', phonetic:'/kəˈrɪk.jə.ləm/', def:'The subjects and content taught in a school or course.', ex:'The new curriculum places more emphasis on critical thinking.', cn:'课程', exCn:'新课程更加注重批判性思维。' },
+  cognitive:       { pos:'adjective', phonetic:'/ˈkɒɡ.nə.tɪv/', def:'Relating to mental processes such as thinking and learning.', ex:'Early reading habits support long-term cognitive development.', cn:'认知的', exCn:'早期的阅读习惯有助于长期的认知发展。' },
+  holistic:        { pos:'adjective', phonetic:'/həʊˈlɪs.tɪk/', def:'Considering a whole system rather than just its separate parts.', ex:'The school takes a holistic approach to student wellbeing.', cn:'整体的', exCn:'学校对学生的幸福感采取整体性的方法。' },
+  literacy:        { pos:'noun', phonetic:'/ˈlɪt.ər.ə.si/', def:'The ability to read and write, or competence in a particular area.', ex:'Digital literacy is now considered a basic life skill.', cn:'读写能力，素养', exCn:'数字素养如今被视为一项基本生活技能。' },
+  pedagogy:        { pos:'noun', phonetic:'/ˈped.ə.ɡɒdʒ.i/', def:'The method and practice of teaching.', ex:'Modern pedagogy favours active learning over rote memorisation.', cn:'教学法', exCn:'现代教学法更倾向于主动学习，而非死记硬背。' },
+  adolescent:      { pos:'adjective', phonetic:'/ˌæd.əˈles.ənt/', def:'Relating to the period of development between childhood and adulthood.', ex:'Adolescent students often respond well to peer mentoring.', cn:'青少年的', exCn:'青少年学生通常对同伴辅导反应良好。' },
+  aptitude:        { pos:'noun', phonetic:'/ˈæp.tɪ.tjuːd/', def:'A natural ability or skill for something.', ex:'The test measures a student’s aptitude for problem solving.', cn:'天赋，才能', exCn:'这项测试衡量学生解决问题的天赋。' },
+  mentor:          { pos:'noun', phonetic:'/ˈmen.tɔːr/', def:'An experienced person who guides someone with less experience.', ex:'Every new employee is paired with a mentor.', cn:'导师', exCn:'每位新员工都会配有一位导师。' },
+  academia:        { pos:'noun', phonetic:'/ˌæk.əˈdiː.mi.ə/', def:'The world of universities, research, and scholarship.', ex:'She left academia to work in public policy.', cn:'学术界', exCn:'她离开了学术界，转而从事公共政策工作。' },
+  proficiency:     { pos:'noun', phonetic:'/prəˈfɪʃ.ən.si/', def:'A high level of skill or competence.', ex:'The course aims to build proficiency in academic writing.', cn:'熟练，精通', exCn:'该课程旨在培养学术写作方面的熟练程度。' },
+  nurture:         { pos:'verb', phonetic:'/ˈnɜː.tʃər/', def:'To care for and encourage the growth or development of someone.', ex:'Good teachers nurture curiosity as much as knowledge.', cn:'培养，养育', exCn:'优秀的教师培养好奇心，和培养知识同样重要。' },
+
+// ---- Economy & Business ----
+  monetary:        { pos:'adjective', phonetic:'/ˈmʌn.ɪ.tər.i/', def:'Relating to money or currency.', ex:'The central bank adjusted its monetary policy to curb inflation.', cn:'货币的', exCn:'中央银行调整了货币政策以遏制通货膨胀。' },
+  incentive:       { pos:'noun', phonetic:'/ɪnˈsen.tɪv/', def:'Something that encourages a person to do something.', ex:'Tax incentives encourage firms to invest in research.', cn:'激励，诱因', exCn:'税收激励鼓励企业投资研发。' },
+  prosperity:      { pos:'noun', phonetic:'/prɒsˈper.ə.ti/', def:'The state of being successful, especially financially.', ex:'Trade has brought prosperity to the region.', cn:'繁荣', exCn:'贸易给这个地区带来了繁荣。' },
+  fluctuation:     { pos:'noun', phonetic:'/ˌflʌk.tʃuˈeɪ.ʃən/', def:'An irregular rise and fall in level or amount.', ex:'Currency fluctuation makes long-term planning difficult.', cn:'波动', exCn:'货币波动使长期规划变得困难。' },
+  monopoly:        { pos:'noun', phonetic:'/məˈnɒp.əl.i/', def:'Complete control of trade in a product or service by one company.', ex:'Regulators moved to break up the monopoly.', cn:'垄断', exCn:'监管机构采取行动打破了这一垄断。' },
+  revenue:         { pos:'noun', phonetic:'/ˈrev.ən.juː/', def:'Income generated from business activity.', ex:'Online sales now make up most of the company’s revenue.', cn:'收入，营收', exCn:'网上销售现在占公司收入的大部分。' },
+  subsidy:         { pos:'noun', phonetic:'/ˈsʌb.sɪ.di/', def:'Money given by a government to support an industry or activity.', ex:'Farmers rely heavily on government subsidies.', cn:'补贴', exCn:'农民严重依赖政府补贴。' },
+  inflation:       { pos:'noun', phonetic:'/ɪnˈfleɪ.ʃən/', def:'A general rise in prices and fall in the value of money.', ex:'Rising inflation has reduced consumers’ purchasing power.', cn:'通货膨胀', exCn:'不断上升的通货膨胀削弱了消费者的购买力。' },
+  recession:       { pos:'noun', phonetic:'/rɪˈseʃ.ən/', def:'A period of economic decline.', ex:'The country entered a recession after years of growth.', cn:'经济衰退', exCn:'这个国家在多年增长之后陷入了经济衰退。' },
+  entrepreneur:    { pos:'noun', phonetic:'/ˌɒn.trə.prəˈnɜːr/', def:'A person who starts and runs a business, taking on financial risk.', ex:'Young entrepreneurs are driving innovation in the tech sector.', cn:'企业家', exCn:'年轻的企业家正在推动科技行业的创新。' },
+  commodity:       { pos:'noun', phonetic:'/kəˈmɒd.ə.ti/', def:'A raw material or product that can be bought and sold.', ex:'Oil remains one of the world’s most traded commodities.', cn:'商品，大宗商品', exCn:'石油仍然是世界上交易量最大的大宗商品之一。' },
+  deficit:         { pos:'noun', phonetic:'/ˈdef.ɪ.sɪt/', def:'The amount by which spending is greater than income.', ex:'The government faces growing pressure to reduce the deficit.', cn:'赤字', exCn:'政府面临越来越大的压力，需要减少赤字。' },
+  stakeholder:     { pos:'noun', phonetic:'/ˈsteɪkˌhəʊl.dər/', def:'A person or group with an interest in a business or decision.', ex:'The plan was approved after consulting all stakeholders.', cn:'利益相关者', exCn:'在征询所有利益相关者的意见后，该计划获得了批准。' },
+
+// ---- Government & Crime ----
+  legislation:     { pos:'noun', phonetic:'/ˌledʒ.ɪˈsleɪ.ʃən/', def:'Laws considered collectively, or the process of making laws.', ex:'New legislation requires companies to report their emissions.', cn:'立法，法规', exCn:'新法规要求企业报告其碳排放量。' },
+  rehabilitation:  { pos:'noun', phonetic:'/ˌriː.həˌbɪl.ɪˈteɪ.ʃən/', def:'The process of helping someone return to a normal life after illness or prison.', ex:'The program focuses on rehabilitation rather than punishment.', cn:'康复，改造', exCn:'该项目注重改造而非惩罚。' },
+  jurisdiction:    { pos:'noun', phonetic:'/ˌdʒʊə.rɪsˈdɪk.ʃən/', def:'The official power to make legal decisions, or the area it covers.', ex:'The case falls outside the court’s jurisdiction.', cn:'管辖权', exCn:'此案不在法院的管辖范围之内。' },
+  compliance:      { pos:'noun', phonetic:'/kəmˈplaɪ.əns/', def:'The act of obeying a rule, law, or request.', ex:'The factory was fined for failing to ensure compliance with safety rules.', cn:'合规，遵从', exCn:'这家工厂因未能确保遵守安全规定而被罚款。' },
+  enforce:         { pos:'verb', phonetic:'/ɪnˈfɔːs/', def:'To make sure a law or rule is obeyed.', ex:'Police were sent in to enforce the new curfew.', cn:'执行，强制实施', exCn:'警方被派去执行新的宵禁令。' },
+  deterrent:       { pos:'noun', phonetic:'/dɪˈter.ənt/', def:'Something that discourages an action through fear of consequences.', ex:'Harsh penalties are meant to act as a deterrent.', cn:'威慑物，制止因素', exCn:'严厉的惩罚旨在起到威慑作用。' },
+  judiciary:       { pos:'noun', phonetic:'/dʒuːˈdɪʃ.ər.i/', def:'The judges of a country collectively; the court system.', ex:'An independent judiciary is essential to the rule of law.', cn:'司法系统，法官', exCn:'独立的司法系统对法治至关重要。' },
+  verdict:         { pos:'noun', phonetic:'/ˈvɜː.dɪkt/', def:'A decision made by a jury or judge on a legal matter.', ex:'The jury reached a unanimous verdict after six hours.', cn:'裁决，判决', exCn:'陪审团经过六个小时后作出了一致的裁决。' },
+  offender:        { pos:'noun', phonetic:'/əˈfen.dər/', def:'A person who has committed a crime.', ex:'First-time offenders are often given community service.', cn:'犯罪者', exCn:'初犯者通常会被判处社区服务。' },
+  accountability:  { pos:'noun', phonetic:'/əˌkaʊn.təˈbɪl.ə.ti/', def:'Being responsible and answerable for one’s actions.', ex:'The scandal led to calls for greater government accountability.', cn:'问责制，责任', exCn:'这起丑闻引发了人们对政府问责制的呼声。' },
+  regulation:      { pos:'noun', phonetic:'/ˌreɡ.jʊˈleɪ.ʃən/', def:'An official rule made by an authority.', ex:'New regulations require banks to hold more capital in reserve.', cn:'法规，规章', exCn:'新规定要求银行持有更多的储备资本。' },
+  custody:         { pos:'noun', phonetic:'/ˈkʌs.tə.di/', def:'The state of being held by police or the legal right to care for someone.', ex:'The suspect was held in custody pending trial.', cn:'拘留，监护权', exCn:'该嫌疑人在审判前被拘留。' },
+
+// ---- Health & Psychology ----
+  sedentary:       { pos:'adjective', phonetic:'/ˈsed.ən.tər.i/', def:'Involving a lot of sitting and little physical activity.', ex:'A sedentary lifestyle increases the risk of heart disease.', cn:'久坐的', exCn:'久坐不动的生活方式会增加患心脏病的风险。' },
+  psychological:   { pos:'adjective', phonetic:'/ˌsaɪ.kəˈlɒdʒ.ɪ.kəl/', def:'Relating to the mind and mental processes.', ex:'The study examines the psychological effects of social media use.', cn:'心理的', exCn:'这项研究考察了社交媒体使用对心理的影响。' },
+  vulnerable:      { pos:'adjective', phonetic:'/ˈvʌl.nər.ə.bəl/', def:'Easily harmed, physically or emotionally; at risk.', ex:'Elderly people are especially vulnerable to extreme heat.', cn:'脆弱的，易受伤害的', exCn:'老年人在极端高温下尤其脆弱。' },
+  chronic:         { pos:'adjective', phonetic:'/ˈkrɒn.ɪk/', def:'Lasting for a long time; persistent.', ex:'Chronic stress can weaken the immune system.', cn:'慢性的，长期的', exCn:'长期的压力会削弱免疫系统。' },
+  epidemic:        { pos:'noun', phonetic:'/ˌep.ɪˈdem.ɪk/', def:'A widespread occurrence of a disease or problem in a community.', ex:'Public health officials warned of a childhood obesity epidemic.', cn:'流行病，泛滥', exCn:'公共卫生官员警告儿童肥胖症已呈流行之势。' },
+  wellbeing:       { pos:'noun', phonetic:'/ˌwelˈbiː.ɪŋ/', def:'A state of being comfortable, healthy, or happy.', ex:'Schools are paying closer attention to student wellbeing.', cn:'幸福，健康', exCn:'学校越来越关注学生的身心健康。' },
+  therapy:         { pos:'noun', phonetic:'/ˈθer.ə.pi/', def:'Treatment intended to relieve or heal a disorder.', ex:'Many students benefit from talking therapy during exam season.', cn:'治疗，疗法', exCn:'许多学生在考试季从谈话治疗中受益。' },
+  diagnosis:       { pos:'noun', phonetic:'/ˌdaɪ.əɡˈnəʊ.sɪs/', def:'The identification of an illness through examination.', ex:'An early diagnosis greatly improves the chances of recovery.', cn:'诊断', exCn:'早期诊断大大提高了康复的几率。' },
+  nutrition:       { pos:'noun', phonetic:'/njuːˈtrɪʃ.ən/', def:'The process of getting the food necessary for health and growth.', ex:'Good nutrition in childhood supports lifelong health.', cn:'营养', exCn:'儿童时期的良好营养有助于终身健康。' },
+  stigma:          { pos:'noun', phonetic:'/ˈstɪɡ.mə/', def:'Feelings of shame or disapproval attached to something.', ex:'There is still a stigma attached to discussing mental illness.', cn:'污名，耻辱感', exCn:'谈论精神疾病仍然带有一定的污名。' },
+  intervention:    { pos:'noun', phonetic:'/ˌɪn.təˈven.ʃən/', def:'Action taken to improve a difficult situation.', ex:'Early intervention can prevent learning difficulties from worsening.', cn:'干预', exCn:'早期干预可以防止学习困难进一步恶化。' },
+  resilience:      { pos:'noun', phonetic:'/rɪˈzɪl.i.əns/', def:'The ability to recover quickly from difficulty.', ex:'Building emotional resilience helps students cope with setbacks.', cn:'韧性，恢复力', exCn:'培养情绪韧性有助于学生应对挫折。' },
+  anxiety:         { pos:'noun', phonetic:'/æŋˈzaɪ.ə.ti/', def:'A feeling of worry or unease about something uncertain.', ex:'Exam-related anxiety affects a large proportion of students.', cn:'焦虑', exCn:'与考试相关的焦虑影响着很大一部分学生。' },
+  diligent:        { pos:'adjective', phonetic:'/ˈdɪl.ɪ.dʒənt/', def:'Showing careful and persistent effort in work or study.', ex:'Diligent students review their notes after every lesson.', cn:'勤奋的，刻苦的', exCn:'勤奋的学生在每节课后都会复习笔记。' },
+});
+
+const TOPIC_ORDER = ['general', 'environment', 'technology', 'society', 'education', 'economy', 'government', 'health'];
+const TOPICS = {
+  general: {
+    name: 'General C1',
+    sample: 'advocate · explicit · comprehensive',
+    words: GENERAL_WORDS,
+  },
+  environment: {
+    name: 'Environment & Nature',
+    sample: 'sustainability · biodiversity · depletion',
+    words: ['sustainability','degradation','biodiversity','ecological','depletion','emission','conservation','ecosystem','renewable','habitat','deforestation','contamination','preservation','extinction','mitigate','alleviate','deteriorate','exacerbate','sustain','prevalent'],
+  },
+  technology: {
+    name: 'Technology & Future',
+    sample: 'innovation · automation · infrastructure',
+    words: ['innovation','automation','infrastructure','artificial','virtual','algorithm','obsolete','surveillance','sophisticated','disruptive','connectivity','prototype','integrate','transform','viable','feasible','enhance','dynamic','incorporate','contemporary'],
+  },
+  society: {
+    name: 'Society & Culture',
+    sample: 'diversity · demographic · integration',
+    words: ['diversity','demographic','integration','inequality','heritage','stereotype','cohesion','marginalize','urbanization','globalization','prejudice','fundamental','phenomenon','perspective','controversial','contemporary','widespread','acknowledge','undermine'],
+  },
+  education: {
+    name: 'Education & Youth',
+    sample: 'curriculum · cognitive · pedagogy',
+    words: ['curriculum','cognitive','holistic','literacy','pedagogy','foster','adolescent','aptitude','mentor','academia','proficiency','nurture','comprehensive','fundamental','diligent'],
+  },
+  economy: {
+    name: 'Economy & Business',
+    sample: 'monetary · incentive · prosperity',
+    words: ['monetary','incentive','prosperity','fluctuation','monopoly','globalization','revenue','subsidy','inflation','recession','entrepreneur','commodity','deficit','stakeholder','viable','substantial','sustain'],
+  },
+  government: {
+    name: 'Government & Crime',
+    sample: 'legislation · rehabilitation · jurisdiction',
+    words: ['legislation','rehabilitation','jurisdiction','compliance','enforce','deterrent','judiciary','verdict','offender','accountability','regulation','custody','constraint','explicit','comprehensive'],
+  },
+  health: {
+    name: 'Health & Psychology',
+    sample: 'sedentary · psychological · well-being',
+    words: ['sedentary','psychological','vulnerable','chronic','epidemic','wellbeing','therapy','diagnosis','nutrition','stigma','intervention','resilience','anxiety','persistent','substantial'],
+  },
+};
+
+const COMMON = ['go','they','help','make','time','know','think','just','people','some','take','into','year','your','good','could','them','see','other','than','then','now','look','only','come','its','over','also','back','after','use','two','how','our','work','first','well','way','even','new','want','because','any','these','give','day','most','us','the','be','of','and','a','to','in','he','have','it','that','for','with','as','not','on','she','at','by','this','we','you','do','but','from','or','which','one','would','all','will','there','say','who','when','can','more','if','no','out','so','what','up','about','get','like','man','may','such','many','much','each','those','feel','seem','own','too','very','still','hand','old','life','tell','write','here','show','both','need','mean','call','last','right','move','thing','same','turn','leave','might','off','child','few','small','since','ask','home','end','open','again','hold','run','keep','face','play','stand','early','line','set','let','put','try','big','find','long','down','did','has','had','was','were','are','is','am','been','being','him','her','his','hers','whom','why','where','while','before','between','under','through','around','always','never','really','something','everything','little','great','place','world','school','start','next','name','love','made','went','got'];
+
+
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let mode = 'time';
+let timeValue = 30;
+let wordCountValue = 25;
+let punctuationOn = false;
+let numbersOn = false;
+const TIME_OPTIONS = [15, 30, 60, 120];
+const WORD_OPTIONS = [10, 25, 50, 100];
+
+let words = [];          // target token strings (may include punctuation/case)
+let wordEls = [];        // wrapper span per word
+let letterRefs = [];     // letterRefs[i] = [span,...] for base characters of words[i]
+let extraRefs = [];      // extraRefs[i] = [span,...] for overtyped characters
+let typedWords = [];     // finalized typed text per word
+
+let currentWordIndex = 0;
+let liveTyped = '';
+
+let testActive = false;
+let testPaused = false;
+let testFinished = false;
+let hasStarted = false;
+
+let startTime = 0;
+let pausedAccum = 0;
+let pauseStartedAt = 0;
+let timeLeft = 0;
+
+let correctKeystrokes = 0;
+let incorrectKeystrokes = 0;
+let extraKeystrokes = 0;
+let totalMistakes = 0;
+
+let rowHeight = 0;
+let currentTranslate = 0;
+let tabPressed = false;
+let tabTimeout = null;
+let wasRunningBeforeDefine = false;
+let tickInterval = null;
+
+/* =========================================================
+   DOM refs
+   ========================================================= */
+const wordsContainer = document.getElementById('wordsContainer');
+const wordsWrapper = document.getElementById('wordsWrapper');
+const typingArea = document.getElementById('typingArea');
+const hiddenInput = document.getElementById('hiddenInput');
+const focusOverlay = document.getElementById('focusOverlay');
+const liveStats = document.getElementById('liveStats');
+const statPrimary = document.getElementById('statPrimary');
+const statWpm = document.getElementById('statWpm');
+const statAcc = document.getElementById('statAcc');
+const resultsModal = document.getElementById('resultsModal');
+const defineCard = document.getElementById('defineCard');
+const valueGroup = document.getElementById('valueGroup');
+
+let caretEl = document.createElement('div');
+caretEl.id = 'caretEl';
+caretEl.className = 'caret-idle';
+wordsContainer.appendChild(caretEl);
+
+/* =========================================================
+   WORD GENERATION
+   ========================================================= */
+// ~90% everyday words / ~9% topic vocabulary (pool depends on the selected topic).
+// Exactly one advanced word appears after every 10–12 basic words,
+// so the typing flow stays fast and hard words are an occasional treat.
+const GAP_MIN = 10, GAP_MAX = 12;
+let basicUntilAdvanced = 6;   // first challenge word arrives a bit sooner
+let recentWords = [];
+
+function nextGap() { return GAP_MIN + Math.floor(Math.random() * (GAP_MAX - GAP_MIN + 1)); }
+
+function pickFrom(list) {
+  let w, tries = 0;
+  do { w = list[Math.floor(Math.random() * list.length)]; tries++; }
+  while (recentWords.includes(w) && tries < 8);
+  recentWords.push(w);
+  if (recentWords.length > 12) recentWords.shift();
+  return w;
+}
+
+function pickWord() {
+  if (basicUntilAdvanced <= 0) {
+    basicUntilAdvanced = nextGap();
+    return pickFrom(TOPICS[topicId].words);
+  }
+  basicUntilAdvanced--;
+  return pickFrom(COMMON);
+}
+
+function randomNumberToken() {
+  const r = Math.random();
+  if (r < 0.5) return String(Math.floor(Math.random() * 900) + 10);
+  if (r < 0.85) return String(Math.floor(Math.random() * 9000) + 1000);
+  return (Math.random() * 100).toFixed(2);
+}
+
+function generateWords(count) {
+  const arr = [];
+  let capNext = true;
+  for (let i = 0; i < count; i++) {
+    let token;
+    if (numbersOn && Math.random() < 0.12) {
+      token = randomNumberToken();
+      capNext = false;
+    } else {
+      token = pickWord();
+      if (punctuationOn) {
+        if (capNext) token = token.charAt(0).toUpperCase() + token.slice(1);
+        const deco = Math.random();
+        if (deco < 0.05) token = '"' + token + '"';
+        else if (deco < 0.09) token = token + "'s";
+        capNext = false;
+      }
+    }
+    if (punctuationOn) {
+      const r = Math.random();
+      if (r < 0.03) { token += '?'; capNext = true; }
+      else if (r < 0.05) { token += '!'; capNext = true; }
+      else if (r < 0.15) { token += '.'; capNext = true; }
+      else if (r < 0.30) { token += ','; }
+    }
+    arr.push(token);
+  }
+  return arr;
+}
+
+/* =========================================================
+   DOM WORD CREATION (append-only — never rebuilds existing words)
+   ========================================================= */
+function createWordElement(word, index) {
+  const wordEl = document.createElement('span');
+  wordEl.className = 'word clickable-word';
+  wordEl.dataset.index = index;
+  const letters = [];
+  for (const ch of word) {
+    const letterEl = document.createElement('span');
+    letterEl.className = 'letter letter-pending';
+    letterEl.textContent = ch;
+    wordEl.appendChild(letterEl);
+    letters.push(letterEl);
+  }
+  wordEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openDefineCard(words[index], wordEl);
+  });
+  return { wordEl, letters };
+}
+
+function addWords(newWords) {
+  const frag = document.createDocumentFragment();
+  newWords.forEach((w) => {
+    const idx = words.length;
+    words.push(w);
+    const { wordEl, letters } = createWordElement(w, idx);
+    wordEls.push(wordEl);
+    letterRefs.push(letters);
+    extraRefs.push([]);
+    frag.appendChild(wordEl);
+  });
+  wordsContainer.appendChild(frag);
+}
+
+function clearWords() {
+  wordsContainer.innerHTML = '';
+  wordsContainer.appendChild(caretEl);
+  words = []; wordEls = []; letterRefs = []; extraRefs = [];
+}
+
+/* =========================================================
+   RENDERING — only touches the active word's spans
+   ========================================================= */
+function renderCurrentWord() {
+  const idx = currentWordIndex;
+  const target = words[idx];
+  const letters = letterRefs[idx];
+  const extras = extraRefs[idx];
+  const wordEl = wordEls[idx];
+  if (!wordEl) return;
+
+  const typedLen = liveTyped.length;
+
+  for (let i = 0; i < target.length; i++) {
+    const el = letters[i];
+    if (i < typedLen) {
+      el.className = 'letter ' + (liveTyped[i] === target[i] ? 'letter-correct' : 'letter-incorrect');
+    } else {
+      el.className = 'letter letter-pending';
+    }
+  }
+
+  const extraCount = Math.max(0, typedLen - target.length);
+  while (extras.length < extraCount) {
+    const extraEl = document.createElement('span');
+    extraEl.className = 'letter letter-extra';
+    wordEl.appendChild(extraEl);
+    extras.push(extraEl);
+  }
+  while (extras.length > extraCount) {
+    const el = extras.pop();
+    el.remove();
+  }
+  for (let i = 0; i < extraCount; i++) {
+    extras[i].textContent = liveTyped[target.length + i];
+  }
+
+  updateCaretPosition();
+  updateScroll();
+}
+
+function paintFinishedWord(idx) {
+  const target = words[idx];
+  const typed = typedWords[idx] || '';
+  const letters = letterRefs[idx];
+  const extras = extraRefs[idx];
+  const wordEl = wordEls[idx];
+
+  for (let i = 0; i < target.length; i++) {
+    if (i < typed.length) {
+      letters[i].className = 'letter ' + (typed[i] === target[i] ? 'letter-correct' : 'letter-incorrect');
+    } else {
+      letters[i].className = 'letter letter-incorrect';
+    }
+  }
+  const extraCount = Math.max(0, typed.length - target.length);
+  while (extras.length < extraCount) {
+    const extraEl = document.createElement('span');
+    extraEl.className = 'letter letter-extra';
+    wordEl.appendChild(extraEl);
+    extras.push(extraEl);
+  }
+  for (let i = 0; i < extraCount; i++) extras[i].textContent = typed[target.length + i];
+
+  if (typed !== target) wordEl.classList.add('word-mistyped');
+  else wordEl.classList.remove('word-mistyped');
+}
+
+/* =========================================================
+   CARET — absolute position via transform, no layout thrash
+   ========================================================= */
+function updateCaretPosition() {
+  const idx = currentWordIndex;
+  const wordEl = wordEls[idx];
+  if (!wordEl) return;
+  const target = words[idx];
+  const letters = letterRefs[idx];
+  const extras = extraRefs[idx];
+  const pos = liveTyped.length;
+
+  let refEl = null;
+  if (pos < target.length) {
+    refEl = letters[pos];
+  } else if (pos - target.length < extras.length) {
+    refEl = extras[pos - target.length];
+  }
+
+  let left, top, height;
+  if (refEl) {
+    left = wordEl.offsetLeft + refEl.offsetLeft;
+    top = wordEl.offsetTop + refEl.offsetTop;
+    height = refEl.offsetHeight;
+  } else {
+    // caret goes after the last rendered character in this word
+    const lastEl = extras.length ? extras[extras.length - 1] : letters[letters.length - 1];
+    if (lastEl) {
+      left = wordEl.offsetLeft + lastEl.offsetLeft + lastEl.offsetWidth;
+      top = wordEl.offsetTop + lastEl.offsetTop;
+      height = lastEl.offsetHeight;
+    } else {
+      left = wordEl.offsetLeft; top = wordEl.offsetTop; height = 32;
+    }
+  }
+  caretEl.style.height = height + 'px';
+  caretEl.style.left = left + 'px';
+  caretEl.style.top = top + 'px';
+  markCaretActive();
+}
+
+let caretIdleTimer = null;
+// Solid (fully visible) the instant a key is pressed; only resumes blinking
+// after a short pause, so the caret never fades out mid-keystroke.
+function markCaretActive() {
+  caretEl.classList.remove('caret-idle');
+  clearTimeout(caretIdleTimer);
+  caretIdleTimer = setTimeout(() => caretEl.classList.add('caret-idle'), 450);
+}
+function markCaretIdle() {
+  clearTimeout(caretIdleTimer);
+  caretEl.classList.add('caret-idle');
+}
+
+/* =========================================================
+   LINE SCROLLING — keeps active line as the 2nd of 3 visible lines
+   ========================================================= */
+function computeRowHeight() {
+  if (wordEls.length < 2) return 0;
+  const firstTop = wordEls[0].offsetTop;
+  for (let i = 1; i < wordEls.length; i++) {
+    if (wordEls[i].offsetTop !== firstTop) return wordEls[i].offsetTop - firstTop;
+  }
+  return 0;
+}
+
+function syncWrapperHeight() {
+  if (rowHeight > 0) {
+    wordsWrapper.style.height = (rowHeight * 3) + 'px';
+  }
+}
+
+function updateScroll() {
+  if (rowHeight <= 0) {
+    rowHeight = computeRowHeight();
+    if (rowHeight > 0) syncWrapperHeight();
+  }
+  if (rowHeight <= 0) return;
+  const wordEl = wordEls[currentWordIndex];
+  if (!wordEl) return;
+  const row = Math.round(wordEl.offsetTop / rowHeight);
+  const target = Math.max(0, row - 1) * rowHeight;
+  if (target !== currentTranslate) {
+    currentTranslate = target;
+    wordsContainer.style.transform = `translateY(-${currentTranslate}px)`;
+  }
+}
+
+window.addEventListener('resize', debounce(() => {
+  rowHeight = 0;
+  currentTranslate = -1; // force update
+  wordsContainer.style.transform = 'translateY(0px)';
+  currentTranslate = 0;
+  updateScroll();
+  updateCaretPosition();
+}, 150));
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+/* =========================================================
+   CONFIG UI
+   ========================================================= */
+function buildValueGroup() {
+  valueGroup.innerHTML = '';
+  const opts = mode === 'time' ? TIME_OPTIONS : WORD_OPTIONS;
+  const current = mode === 'time' ? timeValue : wordCountValue;
+  opts.forEach(v => {
+    const btn = document.createElement('button');
+    btn.textContent = v;
+    btn.className = 'value-btn chip px-3 py-1.5 rounded-md ' + (v === current ? 'text-amber bg-amber/10' : 'text-slate-500 hover:text-slate-300');
+    btn.addEventListener('click', () => {
+      if (mode === 'time') timeValue = v; else wordCountValue = v;
+      buildValueGroup();
+      resetTest();
+    });
+    valueGroup.appendChild(btn);
+  });
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    if (b.dataset.mode === mode) { b.classList.add('text-teal', 'bg-teal/10'); b.classList.remove('text-slate-500'); }
+    else { b.classList.remove('text-teal', 'bg-teal/10'); b.classList.add('text-slate-500'); }
+  });
+  buildValueGroup();
+  resetTest();
+}
+
+function toggleButtonState(btn, on) {
+  if (on) { btn.classList.add('text-amber', 'bg-amber/10'); btn.classList.remove('text-slate-500'); }
+  else { btn.classList.remove('text-amber', 'bg-amber/10'); btn.classList.add('text-slate-500'); }
+}
+
+const punctToggle = document.getElementById('punctToggle');
+const numToggle = document.getElementById('numToggle');
+punctToggle.addEventListener('click', () => { punctuationOn = !punctuationOn; toggleButtonState(punctToggle, punctuationOn); resetTest(); });
+numToggle.addEventListener('click', () => { numbersOn = !numbersOn; toggleButtonState(numToggle, numbersOn); resetTest(); });
+document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+/* =========================================================
+   TEST LIFECYCLE
+   ========================================================= */
+function resetTest() {
+  if (hasStarted && !testFinished && currentWordIndex > 0) {
+    stats.totalWords += currentWordIndex;   // count words from abandoned tests too
+    saveStats();
+    renderStats();
+  }
+  clearInterval(tickInterval);
+  clearWords();
+  basicUntilAdvanced = 6;
+  recentWords = [];
+  currentWordIndex = 0;
+  liveTyped = '';
+  typedWords = [];
+  testActive = false;
+  testPaused = false;
+  testFinished = false;
+  hasStarted = false;
+  startTime = 0;
+  pausedAccum = 0;
+  timeLeft = timeValue;
+  correctKeystrokes = 0;
+  incorrectKeystrokes = 0;
+  extraKeystrokes = 0;
+  totalMistakes = 0;
+  rowHeight = 0;
+  currentTranslate = 0;
+  wordsContainer.style.transform = 'translateY(0px)';
+  hiddenInput.value = '';
+  resultsModal.classList.add('hidden');
+  liveStats.style.opacity = '0';
+  statPrimary.textContent = mode === 'time' ? timeValue : `0/${wordCountValue}`;
+  statWpm.textContent = '0';
+  statAcc.textContent = '100%';
+
+  const initialCount = mode === 'words' ? wordCountValue : 260;
+  addWords(generateWords(initialCount));
+  requestAnimationFrame(() => { updateScroll(); updateCaretPosition(); });
+  focusOverlay.classList.remove('hidden');
+}
+
+function startTest() {
+  if (testActive) return;
+  testActive = true;
+  hasStarted = true;
+  startTime = performance.now();
+  pausedAccum = 0;
+  liveStats.style.opacity = '1';
+  tickInterval = setInterval(tick, 100);
+}
+
+function getElapsedSeconds() {
+  if (!hasStarted) return 0;
+  const now = performance.now();
+  const pausedNow = testPaused ? (now - pauseStartedAt) : 0;
+  return (now - startTime - pausedAccum - pausedNow) / 1000;
+}
+
+function tick() {
+  if (!testActive || testPaused) return;
+  const elapsed = getElapsedSeconds();
+  if (mode === 'time') {
+    timeLeft = Math.max(0, timeValue - elapsed);
+    statPrimary.textContent = Math.ceil(timeLeft);
+    if (timeLeft <= 0) { finishTest(); return; }
+  } else {
+    statPrimary.textContent = `${currentWordIndex}/${wordCountValue}`;
+  }
+  updateLiveStats(elapsed);
+}
+
+function updateLiveStats(elapsedSecOverride) {
+  const elapsed = elapsedSecOverride !== undefined ? elapsedSecOverride : getElapsedSeconds();
+  const minutes = Math.max(elapsed / 60, 1 / 600);
+  const wpm = Math.round((correctKeystrokes / 5) / minutes);
+  const totalKeys = correctKeystrokes + incorrectKeystrokes + extraKeystrokes;
+  const acc = totalKeys > 0 ? Math.round((correctKeystrokes / totalKeys) * 100) : 100;
+  statWpm.textContent = Math.max(0, wpm);
+  statAcc.textContent = `${Math.max(0, Math.min(100, acc))}%`;
+}
+
+function finalizeCurrentWord() {
+  const target = words[currentWordIndex];
+  typedWords[currentWordIndex] = liveTyped;
+  if (liveTyped !== target) totalMistakes++;
+  paintFinishedWord(currentWordIndex);
+
+  currentWordIndex++;
+  liveTyped = '';
+
+  if (mode === 'words' && currentWordIndex >= words.length) { finishTest(); return; }
+  if (mode === 'words') statPrimary.textContent = `${currentWordIndex}/${wordCountValue}`;
+
+  if (mode === 'time' && words.length - currentWordIndex < 40) {
+    addWords(generateWords(80));
+  }
+  renderCurrentWord();
+}
+
+function finishTest() {
+  testActive = false;
+  testFinished = true;
+  markCaretIdle();
+  clearInterval(tickInterval);
+  const elapsed = getElapsedSeconds();
+  const minutes = Math.max(elapsed / 60, 1 / 600);
+  const netWpm = Math.max(0, Math.round((correctKeystrokes / 5) / minutes));
+  const totalKeys = correctKeystrokes + incorrectKeystrokes + extraKeystrokes;
+  const rawWpm = Math.max(0, Math.round((totalKeys / 5) / minutes));
+  const acc = totalKeys > 0 ? Math.round((correctKeystrokes / totalKeys) * 100) : 100;
+
+  document.getElementById('resultWpm').textContent = netWpm;
+  document.getElementById('resultAcc').textContent = `${Math.max(0, Math.min(100, acc))}%`;
+  document.getElementById('resultRaw').textContent = rawWpm;
+  document.getElementById('resultMistakes').textContent = totalMistakes;
+  document.getElementById('resultTime').textContent = `${Math.round(elapsed)}s`;
+
+  // --- end-of-test vocabulary summary (also gives us the C1 words for the history record) ---
+  const c1Words = buildVocabSummary();
+
+  // --- persistent stats, personal bests & recent history (localStorage) ---
+  const wordsDone = currentWordIndex;
+  const accClamped = Math.max(0, Math.min(100, acc));
+  stats.totalWords += wordsDone;
+  stats.totalTests += 1;
+  const pbResult = recordResult({
+    wpm: netWpm,
+    acc: accClamped,
+    c1Words,
+    eligible: elapsed >= 5 && wordsDone >= 5,   // too-short runs never count as a PB
+  });
+  if (pbResult.newOverall) { stats.bestWpm = netWpm; stats.bestAcc = accClamped; }
+  saveStats();
+  renderStats();
+  renderResultMeta();
+  renderPBSection(pbResult);
+  renderHistory();
+  document.getElementById('resultsScroll').scrollTop = 0;
+
+  resultsModal.classList.remove('hidden');
+  hiddenInput.blur();
+}
+
+/* =========================================================
+   INPUT HANDLING
+   ========================================================= */
+function focusInput() { hiddenInput.focus(); focusOverlay.classList.add('hidden'); }
+typingArea.addEventListener('click', focusInput);
+hiddenInput.addEventListener('blur', () => { if (!testFinished) focusOverlay.classList.remove('hidden'); });
+hiddenInput.addEventListener('focus', () => focusOverlay.classList.add('hidden'));
+
+function clearTabState() {
+  tabPressed = false;
+  clearTimeout(tabTimeout);
+  document.getElementById('restartBtn').classList.remove('text-teal');
+}
+
+// Tab then Enter restarts (works while typing and on the results screen)
+function handleRestartCombo(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    tabPressed = true;
+    document.getElementById('restartBtn').classList.add('text-teal');
+    clearTimeout(tabTimeout);
+    tabTimeout = setTimeout(clearTabState, 1500);
+    return true;
+  }
+  if (e.key === 'Enter' && tabPressed) {
+    e.preventDefault();
+    clearTabState();
+    resetTest();
+    focusInput();
+    return true;
+  }
+  return false;
+}
+
+hiddenInput.addEventListener('keydown', (e) => {
+  if (soundOn && (!audioCtx || audioCtx.state !== 'running')) ensureAudio();
+  if (handleRestartCombo(e)) return;
+  if (tabPressed) clearTabState();
+
+  if (testFinished || testPaused) return;
+
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (liveTyped.length === 0) return;
+    if (!hasStarted) startTest();
+    if (soundOn) { if (liveTyped !== words[currentWordIndex]) playError(); else playClick(); }
+    finalizeCurrentWord();
+    hiddenInput.value = '';
+    return;
+  }
+
+  if (e.key === 'Backspace') {
+    if (soundOn && (liveTyped.length > 0 || currentWordIndex > 0)) playClick(0.6);
+    if (liveTyped.length === 0 && currentWordIndex > 0) {
+      e.preventDefault();
+      currentWordIndex--;
+      liveTyped = typedWords[currentWordIndex] || '';
+      typedWords[currentWordIndex] = undefined;
+      wordEls[currentWordIndex].classList.remove('word-mistyped');
+      // clear any extra letters that belonged to the finalized attempt
+      const extras = extraRefs[currentWordIndex];
+      while (extras.length) extras.pop().remove();
+      renderCurrentWord();
+      hiddenInput.value = liveTyped;
+    }
+  }
+});
+
+hiddenInput.addEventListener('input', () => {
+  if (testFinished || testPaused) { hiddenInput.value = liveTyped; return; }
+  const val = hiddenInput.value;
+  if (!hasStarted && val.length > 0) startTest();
+
+  const target = words[currentWordIndex] || '';
+  if (val.length > liveTyped.length) {
+    let hadError = false;
+    for (let i = liveTyped.length; i < val.length; i++) {
+      const ch = val[i];
+      if (i < target.length) {
+        if (ch === target[i]) correctKeystrokes++;
+        else { incorrectKeystrokes++; hadError = true; }
+      } else {
+        extraKeystrokes++; hadError = true;
+      }
+    }
+    if (soundOn) { if (hadError) playError(); else playClick(); }
+  }
+  liveTyped = val;
+  renderCurrentWord();
+  updateLiveStats();
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => { resetTest(); focusInput(); });
+document.getElementById('modalRestartBtn').addEventListener('click', () => { resetTest(); focusInput(); });
+
+document.addEventListener('keydown', (e) => {
+  // results screen: Tab + Enter restarts
+  if (!resultsModal.classList.contains('hidden')) { handleRestartCombo(e); return; }
+  if (document.activeElement !== hiddenInput && defineCard.classList.contains('hidden')) {
+    if (e.key === ' ') { e.preventDefault(); focusInput(); return; }
+    if (e.key.length === 1 || e.key === 'Backspace') focusInput();
+  }
+});
+
+/* =========================================================
+   LOCAL STORAGE HELPERS
+   ========================================================= */
+const LS = {
+  get(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; } },
+  set(key, val) { try { localStorage.setItem(key, val); } catch (e) {} },
+};
+
+function refocusIfTyping() {
+  if (!testFinished && resultsModal.classList.contains('hidden') && defineCard.classList.contains('hidden')) focusInput();
+}
+
+/* =========================================================
+   PERSONAL BEST & STATS (persist across refreshes)
+   ========================================================= */
+const pbWpmEl = document.getElementById('pbWpm');
+const totalWordsEl = document.getElementById('totalWords');
+const totalTestsEl = document.getElementById('totalTests');
+
+function loadStats() {
+  try {
+    const o = JSON.parse(LS.get('lextype:stats', 'null'));
+    if (o && typeof o === 'object') {
+      return { bestWpm: +o.bestWpm || 0, bestAcc: +o.bestAcc || 0, totalWords: +o.totalWords || 0, totalTests: +o.totalTests || 0 };
+    }
+  } catch (e) {}
+  return { bestWpm: 0, bestAcc: 0, totalWords: 0, totalTests: 0 };
+}
+let stats = loadStats();
+function saveStats() { LS.set('lextype:stats', JSON.stringify(stats)); }
+function renderStats() {
+  pbWpmEl.textContent = stats.bestWpm > 0 ? stats.bestWpm : '—';
+  totalWordsEl.textContent = stats.totalWords.toLocaleString();
+  totalTestsEl.textContent = stats.totalTests.toLocaleString();
+}
+document.getElementById('resetStatsBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (confirm('Reset your saved personal best and totals?')) {
+    stats = { bestWpm: 0, bestAcc: 0, totalWords: 0, totalTests: 0 };
+    saveStats();
+    renderStats();
+    pbStore = emptyPB();
+    savePB();
+  }
+  refocusIfTyping();
+});
+renderStats();
+
+/* =========================================================
+   MECHANICAL KEYBOARD SOUNDS (Web Audio API synth — no audio files)
+   ========================================================= */
+let soundOn = LS.get('lextype:sound', '0') === '1';
+let audioCtx = null;
+let noiseBuf = null;
+const soundToggle = document.getElementById('soundToggle');
+const soundState = document.getElementById('soundState');
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    audioCtx = new AC();
+    // 60ms of white noise, reused by every keypress
+    const len = Math.floor(audioCtx.sampleRate * 0.06);
+    noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return true;
+}
+
+// crisp "click" (filtered noise burst) + short low "thock" (pitch-dropping sine)
+function playClick(vol = 1) {
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+
+  const src = audioCtx.createBufferSource();
+  src.buffer = noiseBuf;
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 2200 + Math.random() * 1400;
+  bp.Q.value = 0.9;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.45 * vol, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+  src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+  src.start(t); src.stop(t + 0.06);
+
+  const o = audioCtx.createOscillator();
+  o.type = 'sine';
+  const f = 150 + Math.random() * 40;
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.06);
+  const og = audioCtx.createGain();
+  og.gain.setValueAtTime(0.0001, t);
+  og.gain.exponentialRampToValueAtTime(0.3 * vol, t + 0.004);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+  o.connect(og); og.connect(audioCtx.destination);
+  o.start(t); o.stop(t + 0.08);
+}
+
+// light, softer "bonk" for mistakes — clearly different from the click
+function playError() {
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(250, t);
+  o.frequency.exponentialRampToValueAtTime(150, t + 0.12);
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 900;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.16, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+  o.connect(lp); lp.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t + 0.15);
+}
+
+function refreshSoundBtn() {
+  soundState.textContent = soundOn ? 'on' : 'off';
+  soundToggle.setAttribute('aria-pressed', soundOn);
+  soundToggle.classList.toggle('text-teal', soundOn);
+  soundToggle.classList.toggle('text-slate-500', !soundOn);
+}
+soundToggle.addEventListener('click', (e) => {
+  e.stopPropagation();
+  soundOn = !soundOn;
+  LS.set('lextype:sound', soundOn ? '1' : '0');
+  if (soundOn) { ensureAudio(); playClick(); }
+  refreshSoundBtn();
+  refocusIfTyping();
+});
+refreshSoundBtn();
+
+/* =========================================================
+   THEME SELECTOR
+   ========================================================= */
+const THEMES = [
+  { id: 'slate',   name: 'Dark Slate',  sw: ['#0f172a', '#14b8a6', '#f59e0b'] },
+  { id: 'nord',    name: 'Nord',        sw: ['#2e3440', '#88c0d0', '#ebcb8b'] },
+  { id: 'serika',  name: 'Serika Gold', sw: ['#323437', '#e2b714', '#d1d0c5'] },
+  { id: 'dracula', name: 'Dracula',     sw: ['#282a36', '#bd93f9', '#ff79c6'] },
+];
+const themeWrap = document.getElementById('themeWrap');
+const themeBtn = document.getElementById('themeBtn');
+const themeMenu = document.getElementById('themeMenu');
+const themeName = document.getElementById('themeName');
+const themeSwatch = document.getElementById('themeSwatch');
+const metaTheme = document.getElementById('metaTheme');
+
+function swatchHTML(th) {
+  return th.sw.map(c => `<span class="w-3 h-3 rounded-full border border-black/30" style="background:${c}"></span>`).join('');
+}
+
+function applyTheme(id, save) {
+  const th = THEMES.find(t => t.id === id) || THEMES[0];
+  document.documentElement.setAttribute('data-theme', th.id);
+  themeName.textContent = th.name;
+  themeSwatch.innerHTML = swatchHTML(th);
+  metaTheme.setAttribute('content', th.sw[0]);
+  themeMenu.querySelectorAll('li').forEach(li => li.setAttribute('aria-selected', li.dataset.id === th.id));
+  if (save) LS.set('lextype:theme', th.id);
+}
+
+THEMES.forEach(th => {
+  const li = document.createElement('li');
+  li.setAttribute('role', 'option');
+  li.dataset.id = th.id;
+  li.className = 'flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer text-slate-400 hover:bg-bg/60 hover:text-slate-100 transition-colors';
+  li.innerHTML = `<span class="flex -space-x-1">${swatchHTML(th)}</span><span>${th.name}</span>`;
+  li.addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyTheme(th.id, true);
+    closeThemeMenu();
+    refocusIfTyping();
+  });
+  themeMenu.appendChild(li);
+});
+
+function openThemeMenu() { themeMenu.classList.remove('hidden'); themeBtn.setAttribute('aria-expanded', 'true'); }
+function closeThemeMenu() { themeMenu.classList.add('hidden'); themeBtn.setAttribute('aria-expanded', 'false'); }
+themeBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeTopicMenu();
+  if (themeMenu.classList.contains('hidden')) openThemeMenu(); else closeThemeMenu();
+});
+document.addEventListener('click', (e) => { if (!themeWrap.contains(e.target)) closeThemeMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeThemeMenu(); });
+
+applyTheme(LS.get('lextype:theme', 'slate'), false);
+
+/* =========================================================
+   TOPIC SELECTOR (changes the C1 word pool)
+   ========================================================= */
+let topicId = LS.get('lextype:topic', 'general');
+if (!TOPICS[topicId]) topicId = 'general';
+const topicWrap = document.getElementById('topicWrap');
+const topicBtn = document.getElementById('topicBtn');
+const topicMenu = document.getElementById('topicMenu');
+const topicNameEl = document.getElementById('topicName');
+
+function applyTopic(id, save) {
+  topicId = TOPICS[id] ? id : 'general';
+  topicNameEl.textContent = TOPICS[topicId].name;
+  topicMenu.querySelectorAll('li').forEach(li => li.setAttribute('aria-selected', li.dataset.id === topicId));
+  if (save) LS.set('lextype:topic', topicId);
+}
+
+TOPIC_ORDER.forEach(id => {
+  const t = TOPICS[id];
+  const li = document.createElement('li');
+  li.setAttribute('role', 'option');
+  li.dataset.id = id;
+  li.className = 'px-3 py-2 rounded-lg cursor-pointer hover:bg-bg/60 transition-colors';
+  li.innerHTML = `<div class="topic-title text-sm text-slate-200">${escapeHTML(t.name)}</div><div class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(t.sample)}</div>`;
+  li.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeTopicMenu();
+    if (id !== topicId) {
+      applyTopic(id, true);
+      resetTest();            // regenerate the text from the new topic's word bank
+    }
+    refocusIfTyping();
+  });
+  topicMenu.appendChild(li);
+});
+
+function openTopicMenu() {
+  closeThemeMenu();
+  if (!defineCard.classList.contains('hidden')) closeDefineCard();
+  topicMenu.classList.remove('hidden');
+  topicBtn.setAttribute('aria-expanded', 'true');
+}
+function closeTopicMenu() {
+  topicMenu.classList.add('hidden');
+  topicBtn.setAttribute('aria-expanded', 'false');
+}
+topicBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (topicMenu.classList.contains('hidden')) openTopicMenu(); else closeTopicMenu();
+});
+document.addEventListener('click', (e) => { if (!topicWrap.contains(e.target)) closeTopicMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTopicMenu(); });
+
+applyTopic(topicId, false);
+
+/* =========================================================
+   PRONUNCIATION (Web Speech API)
+   ========================================================= */
+const SPEAKER_SVG = '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wave" d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const speechOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+const speakBtn = document.getElementById('speakBtn');
+const autoSpeakBtn = document.getElementById('autoSpeakBtn');
+let autoSpeak = LS.get('lextype:autoSpeak', '0') === '1';
+let enVoice = null;
+let speakingBtn = null;   // whichever speaker button is currently pulsing
+let speakToken = 0;       // guards against stale utterance events
+
+function refreshAutoBtn() {
+  autoSpeakBtn.classList.toggle('text-teal', autoSpeak);
+  autoSpeakBtn.classList.toggle('border-teal/50', autoSpeak);
+  autoSpeakBtn.classList.toggle('text-slate-500', !autoSpeak);
+  autoSpeakBtn.classList.toggle('border-slate-700', !autoSpeak);
+  autoSpeakBtn.setAttribute('aria-pressed', autoSpeak);
+}
+
+function pickEnglishVoice() {
+  if (!speechOK) return;
+  const voices = speechSynthesis.getVoices();
+  enVoice = voices.find(v => v.lang === 'en-US' && /google|samantha|natural|enhanced/i.test(v.name))
+         || voices.find(v => v.lang === 'en-US')
+         || voices.find(v => v.lang && v.lang.startsWith('en'))
+         || null;
+}
+
+function clearSpeaking() {
+  if (speakingBtn) { speakingBtn.classList.remove('speaking'); speakingBtn = null; }
+}
+
+function stopSpeaking() {
+  if (!speechOK) return;
+  speakToken++;
+  speechSynthesis.cancel();
+  clearSpeaking();
+}
+
+function speakWord(word, btn = speakBtn) {
+  if (!speechOK || !word) return;
+  const token = ++speakToken;
+  speechSynthesis.cancel();
+  clearSpeaking();
+  const u = new SpeechSynthesisUtterance(word);
+  u.lang = 'en-US';
+  u.rate = 0.85;
+  if (!enVoice) pickEnglishVoice();
+  if (enVoice) u.voice = enVoice;
+  u.onstart = () => { if (token !== speakToken) return; speakingBtn = btn; btn.classList.add('speaking'); };
+  u.onend = u.onerror = () => { if (token !== speakToken) return; clearSpeaking(); };
+  speechSynthesis.speak(u);
+}
+
+if (speechOK) {
+  pickEnglishVoice();
+  speechSynthesis.addEventListener('voiceschanged', pickEnglishVoice);
+  speakBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    speakWord(document.getElementById('dcWord').textContent);
+  });
+  autoSpeakBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    autoSpeak = !autoSpeak;
+    LS.set('lextype:autoSpeak', autoSpeak ? '1' : '0');
+    refreshAutoBtn();
+    if (autoSpeak) speakWord(document.getElementById('dcWord').textContent);
+  });
+  refreshAutoBtn();
+} else {
+  speakBtn.classList.add('hidden');
+  autoSpeakBtn.classList.add('hidden');
+}
+
+/* =========================================================
+   END-OF-TEST VOCABULARY SUMMARY
+   ========================================================= */
+function escapeHTML(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function buildVocabSummary() {
+  const host = document.getElementById('vocabSummary');
+  const countEl = document.getElementById('vocabCount');
+  host.innerHTML = '';
+  host.scrollTop = 0;
+
+  // every word the user reached: finished words, plus the one in progress
+  const lastIdx = Math.min(words.length - 1, liveTyped.length > 0 ? currentWordIndex : currentWordIndex - 1);
+  const order = [];
+  const status = new Map();   // 'ok' | 'typo' | 'partial'
+  for (let i = 0; i <= lastIdx; i++) {
+    const clean = words[i].toLowerCase().replace(/[^a-z]/g, '');
+    if (!VOCAB[clean]) continue;
+    let st;
+    if (i < currentWordIndex) st = (typedWords[i] === words[i]) ? 'ok' : 'typo';
+    else st = 'partial';
+    if (!status.has(clean)) { order.push(clean); status.set(clean, st); }
+    else if (st === 'typo') status.set(clean, 'typo');
+  }
+
+  countEl.textContent = order.length ? `(${order.length}) · ${TOPICS[topicId].name}` : '';
+  if (!order.length) {
+    host.innerHTML = '<p class="text-sm text-slate-600 py-6 text-center">no vocabulary words landed in this run — try a longer test!</p>';
+    return order;
+  }
+
+  order.forEach(w => {
+    const e = VOCAB[w];
+    const st = status.get(w);
+    const item = document.createElement('div');
+    item.className = 'vocab-item flex items-start gap-3 rounded-xl bg-bg/60 border border-slate-800 p-3';
+
+    if (speechOK) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = 'Pronounce';
+      btn.setAttribute('aria-label', `Pronounce ${w}`);
+      btn.className = 'speak-btn flex items-center justify-center w-8 h-8 shrink-0 rounded-full text-slate-400 hover:text-teal hover:bg-teal/10 transition-colors';
+      btn.innerHTML = SPEAKER_SVG;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (!defineCard.classList.contains('hidden')) closeDefineCard();
+        speakWord(w, btn);
+      });
+      item.appendChild(btn);
+    }
+
+    const mark = st === 'ok'
+      ? '<span title="typed correctly" class="text-teal text-xs">✓</span>'
+      : st === 'typo'
+        ? '<span title="typo — worth another look" style="color:rgb(var(--err))" class="text-xs">✗</span>'
+        : '';
+
+    const body = document.createElement('div');
+    body.className = 'min-w-0 flex-1 cursor-pointer';
+    body.innerHTML =
+      `<div class="flex items-baseline gap-2 flex-wrap">
+         <span class="font-semibold text-slate-100">${escapeHTML(w)}</span>
+         <span class="text-[10px] text-teal bg-teal/10 px-1.5 py-0.5 rounded-full">${escapeHTML(e.pos)}</span>
+         <span class="text-xs text-slate-500">${escapeHTML(e.phonetic)}</span>
+         <span class="ml-auto">${mark}</span>
+       </div>
+       <p class="text-xs text-slate-300 mt-1 leading-relaxed">${escapeHTML(e.def)}</p>
+       <p class="text-xs text-amber mt-1">${escapeHTML(e.cn)}</p>`;
+    body.addEventListener('click', (ev) => { ev.stopPropagation(); openDefineCard(w, body); });
+    item.appendChild(body);
+    host.appendChild(item);
+  });
+  return order;
+}
+
+/* =========================================================
+   PERSONAL BESTS & RECENT HISTORY (localStorage)
+   ========================================================= */
+const HISTORY_KEY = 'komorebi_type_history';
+const PB_KEY = 'komorebi_type_pb';
+const HISTORY_MAX = 30;       // records kept in storage (newest first)
+const HISTORY_PREVIEW = 10;   // rows shown before "show all"
+
+const pbCardsEl = document.getElementById('pbCards');
+const pbBadgeEl = document.getElementById('resultPbBadge');
+const historyEl = document.getElementById('historySection');
+
+const clampPct = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
+
+// Every read is defensive: corrupted / hand-edited / missing data just falls back to "empty".
+function loadHistory() {
+  try {
+    const raw = JSON.parse(LS.get(HISTORY_KEY, '[]'));
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(r => r && typeof r === 'object' && Number.isFinite(+r.wpm) && Number.isFinite(+r.accuracy))
+      .map(r => ({
+        ts: Number.isFinite(+r.ts) ? +r.ts : 0,
+        date: typeof r.date === 'string' ? r.date : '',
+        topicId: typeof r.topicId === 'string' ? r.topicId : '',
+        topic: typeof r.topic === 'string' ? r.topic : '',
+        wpm: Math.max(0, Math.round(+r.wpm)),
+        accuracy: clampPct(r.accuracy),
+        c1Words: Array.isArray(r.c1Words) ? r.c1Words.filter(w => typeof w === 'string').slice(0, 60) : [],
+      }))
+      .slice(0, HISTORY_MAX);
+  } catch (e) { return []; }
+}
+
+function emptyPB() { return { overall: null, topics: {} }; }
+
+function cleanPBEntry(o) {
+  if (!o || typeof o !== 'object' || !Number.isFinite(+o.wpm) || +o.wpm <= 0) return null;
+  return {
+    wpm: Math.round(+o.wpm),
+    accuracy: clampPct(o.accuracy),
+    topicId: typeof o.topicId === 'string' ? o.topicId : '',
+    topic: typeof o.topic === 'string' ? o.topic : '',
+    date: typeof o.date === 'string' ? o.date : '',
+    ts: Number.isFinite(+o.ts) ? +o.ts : 0,
+  };
+}
+
+function loadPB() {
+  const pb = emptyPB();
+  try {
+    const raw = JSON.parse(LS.get(PB_KEY, 'null'));
+    if (raw && typeof raw === 'object') {
+      pb.overall = cleanPBEntry(raw.overall);
+      if (raw.topics && typeof raw.topics === 'object') {
+        Object.keys(raw.topics).forEach(id => {
+          const e = TOPICS[id] ? cleanPBEntry(raw.topics[id]) : null;
+          if (e) pb.topics[id] = e;
+        });
+      }
+    }
+  } catch (e) {}
+  // carry over a best set before this feature existed, so the header PB and results PB never disagree
+  if (stats.bestWpm > 0 && (!pb.overall || pb.overall.wpm < stats.bestWpm)) {
+    pb.overall = { wpm: stats.bestWpm, accuracy: clampPct(stats.bestAcc), topicId: '', topic: '', date: '', ts: 0 };
+  }
+  return pb;
+}
+
+let history = loadHistory();
+let pbStore = loadPB();
+let historyExpanded = false;
+let lastRecordTs = 0;     // identifies the run that just finished
+
+function saveHistory() { LS.set(HISTORY_KEY, JSON.stringify(history)); }
+function savePB() { LS.set(PB_KEY, JSON.stringify(pbStore)); }
+
+function formatShortDate(d) {
+  try { return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { return d.toISOString().slice(0, 16).replace('T', ' '); }
+}
+
+// Saves the finished test and returns which personal bests (if any) it broke.
+function recordResult({ wpm, acc, c1Words, eligible }) {
+  const now = new Date();
+  const t = TOPICS[topicId];
+  const rec = {
+    ts: now.getTime(),
+    date: formatShortDate(now),
+    topicId,
+    topic: t ? t.name : topicId,
+    wpm,
+    accuracy: acc,
+    c1Words: c1Words.slice(),
+  };
+  history.unshift(rec);
+  if (history.length > HISTORY_MAX) history.length = HISTORY_MAX;
+  saveHistory();
+  lastRecordTs = rec.ts;
+
+  const prevOverall = pbStore.overall ? pbStore.overall.wpm : 0;
+  const prevTopic = pbStore.topics[topicId] ? pbStore.topics[topicId].wpm : 0;
+  const res = { newOverall: false, newTopic: false };
+  if (eligible && wpm > 0) {
+    const entry = { wpm, accuracy: acc, topicId, topic: rec.topic, date: rec.date, ts: rec.ts };
+    if (wpm > prevTopic) { pbStore.topics[topicId] = entry; res.newTopic = true; }
+    if (wpm > prevOverall) { pbStore.overall = entry; res.newOverall = true; }
+    if (res.newOverall || res.newTopic) savePB();
+  }
+  return res;
+}
+
+function renderResultMeta() {
+  const t = TOPICS[topicId];
+  document.getElementById('resultPB').textContent = t ? `topic · ${t.name}` : '';
+}
+
+/* ---------- PB cards + "New PB!" badge ---------- */
+function pbCardHTML(title, entry, isNew, emptyText, metaFn) {
+  const badge = isNew
+    ? '<span class="pb-pop text-[10px] font-semibold uppercase tracking-wider text-bg bg-amber px-1.5 py-0.5 rounded-full">New PB!</span>'
+    : '';
+  if (!entry) {
+    return `<div class="bg-bg rounded-lg p-3">
+      <p class="text-[10px] uppercase tracking-wider text-slate-500">${escapeHTML(title)}</p>
+      <p class="text-sm text-slate-600 mt-2">${escapeHTML(emptyText)}</p>
+    </div>`;
+  }
+  return `<div class="bg-bg rounded-lg p-3 ${isNew ? 'ring-1 ring-amber/40' : ''}">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-[10px] uppercase tracking-wider text-slate-500 truncate">${escapeHTML(title)}</p>${badge}
+    </div>
+    <p class="mt-1.5"><span class="text-2xl font-bold text-slate-100">${entry.wpm}</span> <span class="text-xs text-slate-500">wpm</span></p>
+    <p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHTML(metaFn(entry))}</p>
+  </div>`;
+}
+
+function renderPBSection(res) {
+  const t = TOPICS[topicId];
+  const overallMeta = e => `${e.accuracy}% acc · ${e.topic || '—'}`;
+  const topicMeta = e => `${e.accuracy}% acc${e.date ? ' · ' + e.date : ''}`;
+  pbCardsEl.innerHTML =
+    pbCardHTML('Overall PB', pbStore.overall, !!(res && res.newOverall), 'No personal best yet', overallMeta) +
+    pbCardHTML('Topic PB · ' + (t ? t.name : ''), pbStore.topics[topicId], !!(res && res.newTopic), 'No best for this topic yet', topicMeta);
+
+  // badge right next to the big WPM number
+  if (res && (res.newOverall || res.newTopic)) {
+    pbBadgeEl.textContent = res.newOverall ? 'New PB!' : 'New topic PB!';
+    pbBadgeEl.className = 'pb-pop text-[11px] font-semibold uppercase tracking-wider text-bg bg-amber px-2 py-0.5 rounded-full';
+  } else {
+    pbBadgeEl.className = 'hidden';
+    pbBadgeEl.textContent = '';
+  }
+}
+
+/* ---------- history table ---------- */
+function renderHistory() {
+  const hasAnything = history.length > 0 || pbStore.overall;
+  const clearBtn = hasAnything
+    ? '<button type="button" data-action="clear" class="text-[11px] text-slate-600 hover:text-slate-300 transition-colors">Clear History</button>'
+    : '';
+  const head = `<div class="flex items-center justify-between gap-3 mb-2">
+    <h3 class="text-xs uppercase tracking-wider text-slate-400">recent history <span class="text-slate-600 normal-case tracking-normal">${history.length ? '(last ' + history.length + ')' : ''}</span></h3>
+    ${clearBtn}
+  </div>`;
+
+  if (!history.length) {
+    historyEl.innerHTML = head + '<div class="rounded-lg bg-bg/60 border border-slate-800 py-6 text-center text-sm text-slate-600">No tests yet — finish a run and it will show up here.</div>';
+    return;
+  }
+
+  const rows = (historyExpanded ? history : history.slice(0, HISTORY_PREVIEW)).map(r => {
+    const isOverallPB = !!(pbStore.overall && pbStore.overall.ts && pbStore.overall.ts === r.ts);
+    const tp = pbStore.topics[r.topicId];
+    const isTopicPB = !!(tp && tp.ts && tp.ts === r.ts);
+    const isLatest = r.ts && r.ts === lastRecordTs;
+    const rowBg = isOverallPB ? 'bg-amber/10' : isTopicPB ? 'bg-teal/5' : '';
+    const mark = isOverallPB ? '<span title="Overall personal best">🏆</span> '
+               : isTopicPB ? '<span class="text-teal" title="Topic personal best">★</span> ' : '';
+    const n = r.c1Words.length;
+    return `<tr class="border-t border-slate-800 ${rowBg} ${isLatest ? 'text-slate-200' : 'text-slate-400'}">
+      <td class="py-2 pl-2 pr-3 whitespace-nowrap">${isLatest ? '<span class="text-teal" title="Latest run">●</span> ' : ''}${escapeHTML(r.date || '—')}</td>
+      <td class="py-2 pr-3 whitespace-nowrap">${escapeHTML(r.topic || (TOPICS[r.topicId] ? TOPICS[r.topicId].name : '—'))}</td>
+      <td class="py-2 pr-3 text-right whitespace-nowrap font-semibold text-slate-200">${mark}${r.wpm}</td>
+      <td class="py-2 pr-3 text-right whitespace-nowrap">${r.accuracy}%</td>
+      <td class="py-2 pr-2 text-right whitespace-nowrap"><span title="${escapeHTML(r.c1Words.join(', '))}" class="${n ? '' : 'text-slate-600'}">${n}</span></td>
+    </tr>`;
+  }).join('');
+
+  const more = history.length > HISTORY_PREVIEW
+    ? `<button type="button" data-action="more" class="mt-2 text-[11px] text-slate-500 hover:text-slate-300 transition-colors">${historyExpanded ? 'show fewer' : 'show all ' + history.length}</button>`
+    : '';
+
+  historyEl.innerHTML = head + `
+    <div class="overflow-x-auto thin-scroll rounded-lg border border-slate-800">
+      <table class="w-full text-xs">
+        <thead>
+          <tr class="text-left text-slate-500 uppercase tracking-wider text-[10px]">
+            <th class="font-medium py-2 pl-2 pr-3">Date</th>
+            <th class="font-medium py-2 pr-3">Topic</th>
+            <th class="font-medium py-2 pr-3 text-right">WPM</th>
+            <th class="font-medium py-2 pr-3 text-right">Acc</th>
+            <th class="font-medium py-2 pr-2 text-right">C1 Words</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>${more}`;
+}
+
+function clearHistoryAndPBs() {
+  if (!confirm('Clear your recent history and personal bests? This cannot be undone.')) return;
+  history = [];
+  pbStore = emptyPB();
+  historyExpanded = false;
+  lastRecordTs = 0;
+  saveHistory();
+  savePB();
+  stats.bestWpm = 0;       // keep the header "personal best" in sync
+  stats.bestAcc = 0;
+  saveStats();
+  renderStats();
+  renderPBSection(null);
+  renderHistory();
+}
+
+historyEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  e.stopPropagation();
+  if (btn.dataset.action === 'clear') clearHistoryAndPBs();
+  else if (btn.dataset.action === 'more') { historyExpanded = !historyExpanded; renderHistory(); }
+});
+
+renderPBSection(null);
+renderHistory();
+
+/* =========================================================
+   DEFINE CARD (click-to-define, works before/during/after test)
+   ========================================================= */
+function openDefineCard(rawWord, anchorEl) {
+  const word = rawWord.toLowerCase().replace(/[^a-z]/g, '');
+
+  if (testActive && !testPaused) {
+    testPaused = true;
+    pauseStartedAt = performance.now();
+    wasRunningBeforeDefine = true;
+    markCaretIdle();
+  } else {
+    wasRunningBeforeDefine = false;
+  }
+
+  defineCard.classList.remove('hidden');
+  defineCard.firstElementChild.scrollTop = 0;
+
+  if (!word) {
+    stopSpeaking();
+    speakBtn.classList.add('invisible');
+    fillCard(rawWord.replace(/[^0-9.]/g, '') || rawWord, null, true);
+    return;
+  }
+
+  speakBtn.classList.remove('invisible');
+  if (autoSpeak) speakWord(word);
+
+  const entry = VOCAB[word];
+  if (entry) fillCard(word, entry);
+  else { fillCard(word, null); fetchFallbackDefinition(word); }
+}
+
+const dcExampleWrap = document.getElementById('dcExampleWrap');
+
+// Renders an example sentence with the target word bolded/highlighted for
+// visual focus. Escapes the sentence first, then wraps the word (and any
+// inflected form, e.g. "demonstrate" -> "demonstrates") in <strong>.
+function renderExample(word, sentence, sentenceCn) {
+  const cnEl = document.getElementById('dcExampleCn');
+  if (!sentence || !sentence.trim()) {
+    document.getElementById('dcExample').innerHTML = '';
+    cnEl.textContent = '';
+    dcExampleWrap.classList.add('hidden');
+    return;
+  }
+  dcExampleWrap.classList.remove('hidden');
+  const escaped = escapeHTML(sentence);
+  const safeWord = escapeHTML(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const highlighted = safeWord
+    ? escaped.replace(new RegExp(`\\b(${safeWord}\\w*)\\b`, 'gi'), '<strong class="text-teal font-semibold not-italic">$1</strong>')
+    : escaped;
+  document.getElementById('dcExample').innerHTML = '“' + highlighted + '”';
+  // Curated C1 words ship with a full Chinese translation of the example.
+  // The live dictionary API fallback has no Chinese data, so this is simply omitted there.
+  cnEl.textContent = sentenceCn ? '（' + sentenceCn + '）' : '';
+}
+
+function fillCard(word, entry, isNumber) {
+  document.getElementById('dcWord').textContent = word;
+  if (isNumber) {
+    document.getElementById('dcPos').classList.add('hidden');
+    document.getElementById('dcPhonetic').textContent = '';
+    document.getElementById('dcDefinition').textContent = "That's a number — nothing to define here, just type it out!";
+    renderExample('', '');
+    document.getElementById('dcTranslation').textContent = '';
+    return;
+  }
+  if (entry) {
+    document.getElementById('dcPos').textContent = entry.pos;
+    document.getElementById('dcPos').classList.remove('hidden');
+    document.getElementById('dcPhonetic').textContent = entry.phonetic || '';
+    document.getElementById('dcDefinition').textContent = entry.def;
+    renderExample(word, entry.ex, entry.exCn);
+    document.getElementById('dcTranslation').textContent = '中文： ' + entry.cn;
+  } else {
+    document.getElementById('dcPos').classList.add('hidden');
+    document.getElementById('dcPhonetic').textContent = '';
+    document.getElementById('dcDefinition').textContent = 'Looking this one up…';
+    renderExample('', '');
+    document.getElementById('dcTranslation').textContent = '';
+  }
+}
+
+async function fetchFallbackDefinition(word) {
+  try {
+    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+    if (!res.ok) throw new Error('not found');
+    const data = await res.json();
+    const entry = data[0];
+    const phonetic = entry.phonetic || (entry.phonetics && entry.phonetics.find(p => p.text)?.text) || '';
+    // Some entries/meanings have no example — search every meaning/definition
+    // for the first one that does, rather than only checking the first.
+    let pos = '', def = null;
+    outer: for (const m of entry.meanings || []) {
+      for (const d of m.definitions || []) {
+        if (!def) { pos = m.partOfSpeech; def = d; }
+        if (d.example) { pos = m.partOfSpeech; def = d; break outer; }
+      }
+    }
+    if (document.getElementById('dcWord').textContent !== word) return;
+    document.getElementById('dcPos').textContent = pos;
+    document.getElementById('dcPos').classList.toggle('hidden', !pos);
+    document.getElementById('dcPhonetic').textContent = phonetic;
+    document.getElementById('dcDefinition').textContent = def ? def.definition : 'No definition found.';
+    renderExample(word, def && def.example ? def.example : '');
+    document.getElementById('dcTranslation').textContent = '中文： 暂无收录，可结合释义理解 · not in our curated list yet';
+  } catch (err) {
+    if (document.getElementById('dcWord').textContent !== word) return;
+    document.getElementById('dcDefinition').textContent = "We couldn't find a definition for this word right now. It might be a name, a typo, or a very rare word.";
+    renderExample('', '');
+    document.getElementById('dcTranslation').textContent = '';
+  }
+}
+
+function closeDefineCard() {
+  stopSpeaking();
+  defineCard.classList.add('hidden');
+  if (wasRunningBeforeDefine && testActive) {
+    pausedAccum += performance.now() - pauseStartedAt;
+    testPaused = false;
+  }
+  wasRunningBeforeDefine = false;
+  if (!testFinished) focusInput();
+}
+
+document.getElementById('dcClose').addEventListener('click', closeDefineCard);
+// Clicking the dimmed backdrop (not the card itself) closes the modal.
+defineCard.addEventListener('click', (e) => { if (e.target === defineCard) closeDefineCard(); });
+document.addEventListener('click', (e) => {
+  if (!defineCard.classList.contains('hidden') && !defineCard.contains(e.target)) closeDefineCard();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !defineCard.classList.contains('hidden')) closeDefineCard();
+});
+
+/* =========================================================
+   INIT
+   ========================================================= */
+buildValueGroup();
+resetTest();
+</script>
+</body>
+</html>
